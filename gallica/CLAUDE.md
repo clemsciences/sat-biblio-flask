@@ -1,0 +1,51 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Purpose
+
+This directory handles acquisition and post-correction of OCR texts from the Bulletins et Mémoires of the Société Archéologique de Touraine (SAT), digitised by the BnF and available on Gallica.
+
+## Fetching OCR texts
+
+```bash
+# From this directory, with the parent venv activated
+python fetch_bulletins.py
+```
+
+This script pulls ALTO XML from the Gallica API for every issue of the SAT periodical (`ark:/12148/cb34429572f`) and writes one `.txt` file per issue into `textes/`. Files already present are skipped. The script enforces a 10-second delay between requests to avoid rate-limiting.
+
+Output filename convention: `{year}_{ark_id}.txt` (e.g. `1915_bpt6k6551764f.txt`).
+
+## OCR correction workflow
+
+For each file to correct, three artefacts are produced alongside the corrected file itself:
+
+| Artefact | Location | Description |
+|----------|----------|-------------|
+| Original backup | `textes/fixes/{basename}.txt` | Verbatim copy before any correction |
+| Corrected file | `textes/{basename}.txt` | Replaces the original in place |
+| Sed documentation | `textes/fixes/{basename}-sed.md` | All corrections expressed as `s/old/new/g` sed commands |
+| Summarisation | `textes/fixes/{basename}-fix-summarization.md` | Categorised description of every correction category with counts |
+
+When corrections are too complex for sed (context-dependent, multi-line, regex with backreferences), a standalone Python fix script is written instead: `textes/fix_{year}[_{ark}].py`. The sed file still documents the intent; the Python script is the implementation.
+
+## Common OCR error patterns in this corpus
+
+These recur across all pre-1950 issues and should be checked for every new file:
+
+- **Roman numeral ordinal suffix** `e` misread as `c`, `°`, `«`, `»`, `*`, `'`, `"` → e.g. `xviie` corrupted as `xvnc`, `xvn°`, `xvnie`
+- **`ii` → `n`**, **`iii` → `m`** inside Roman numerals → `xviie` → `xvne`, `xviiie` → `xvme`
+- **`Mgr`** (Monseigneur) misread as `M9r`, `Msr`, `Mg"r`
+- **`p`** misread as `jD`, `j)`, `jj`
+- **`Saint-`** → `Sainl-` (`t` → `l`)
+- **`Dr`** → `D 1'` or `D 1'`
+- Stray symbols inside proper names and words (inserted `*`, `fi`, `fj`, `£`, `U`, `Q`, `$§`)
+
+## Legal context
+
+The OCR texts are fetched from Gallica under the TDM (text and data mining) exception (art. L.342-3-1 CPI). The use is strictly analytical (no model training). The resulting service is restricted to authenticated SAT volunteers, not made public. See `RIGHTS.md` for the full legal analysis.
+
+## Research context
+
+See `README-AI.md` for the three research questions (OCR post-correction evaluation, RAG information retrieval, named entity recognition) and the evaluation protocol (CER/WER against human reference transcriptions).
