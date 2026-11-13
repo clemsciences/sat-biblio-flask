@@ -1,0 +1,98 @@
+# Installe et configure Meilisearch, moteur de la recherche plein texte dans les
+# bulletins océrisés (cf. gallica/README-RECHERCHE.md).
+#
+# Le service écoute uniquement sur la boucle locale : le corpus est réservé aux
+# bénévoles authentifiés (cf. gallica/RIGHTS.md), l'API Flask est le seul client.
+#
+#   ansible-playbook -i inventory.ini deploy-meilisearch.yaml -k -K
+#
+# L'indexation elle-même (envoi de index/pages.jsonl) reste manuelle : elle ne se
+# refait qu'à chaque nouvelle campagne de correction du corpus.
+- name: Déployer Meilisearch
+  hosts: societearcheotouraine
+  remote_user: debian
+  become: true
+  vars:
+    meili_version: v1.12.0
+    meili_home: /var/lib/meilisearch
+    # À définir dans l'inventaire ou par --extra-vars ; la même valeur doit être
+    # écrite dans sat_biblio_server/config/meili_key côté application.
+    meili_master_key: "{{ lookup('env', 'MEILI_MASTER_KEY') }}"
+  tasks:
+    - name: Vérifier que la clé maître est fournie
+      ansible.builtin.assert:
+        that: meili_master_key | length >= 16
+        fail_msg: >-
+          Définissez MEILI_MASTER_KEY (16 caractères minimum) avant de lancer ce
+          playbook : Meilisearch refuse de démarrer en mode production sans elle.
+
+    - name: Créer l'utilisateur de service
+      ansible.builtin.user:
+        name: meilisearch
+        system: true
+        shell: /usr/sbin/nologin
+        home: "{{ meili_home }}"
+        create_home: true
+
+    - name: Installer le binaire Meilisearch
+      ansible.builtin.get_url:
+        url: "https://github.com/meilisearch/meilisearch/releases/download/{{ meili_version }}/meilisearch-linux-amd64"
+        dest: /usr/local/bin/meilisearch
+        mode: "0755"
+
+    - name: Déposer la configuration
+      ansible.builtin.copy:
+        dest: /etc/meilisearch.toml
+        mode: "0640"
+        owner: meilisearch
+        group: meilisearch
+        content: |
+          env = "production"
+          master_key = "{{ meili_master_key }}"
+          db_path = "{{ meili_home }}/data.ms"
+          dump_dir = "{{ meili_home }}/dumps"
+          # Boucle locale : seul le serveur Flask interroge le moteur.
+          http_addr = "127.0.0.1:7700"
+          no_analytics = true
+      notify: Redémarrer Meilisearch
+
+    - name: Déposer l'unité systemd
+      ansible.builtin.copy:
+        dest: /etc/systemd/system/meilisearch.service
+        mode: "0644"
+        content: |
+          [Unit]
+          Description=Meilisearch — recherche dans les bulletins de la SAT
+          After=network.target
+
+          [Service]
+          User=meilisearch
+          Group=meilisearch
+          ExecStart=/usr/local/bin/meilisearch --config-file-path /etc/meilisearch.toml
+          Restart=on-failure
+          WorkingDirectory={{ meili_home }}
+
+          [Install]
+          WantedBy=multi-user.target
+      notify: Redémarrer Meilisearch
+
+    - name: Activer et démarrer le service
+      ansible.builtin.systemd:
+        name: meilisearch
+        enabled: true
+        state: started
+        daemon_reload: true
+
+    - name: Vérifier que le moteur répond
+      ansible.builtin.uri:
+        url: http://127.0.0.1:7700/health
+        status_code: 200
+      retries: 5
+      delay: 3
+
+  handlers:
+    - name: Redémarrer Meilisearch
+      ansible.builtin.systemd:
+        name: meilisearch
+        state: restarted
+        daemon_reload: true
