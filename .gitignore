@@ -36,3 +36,6 @@ __pycache__
 /uploads/catalogues/2024-01-15T00!59!44.948804_peyfhrkoug_Inventaire-livres-anciens-FAP-preformate.xlsx
 /uploads/catalogues/2024-01-15T01!01!00.192984_aypkuzuzoe_MM-2023-05-03-preformate.xlsx
 /uploads/catalogues/2025-11-29T01!39!02.713827_bqlqhszxag_Inventaire-BBH-au-31-decembre-2024.xlsx
+
+# Artefacts reconstructibles de l'indexation des bulletins (cf. gallica/README-RECHERCHE.md)
+/gallica/index/
