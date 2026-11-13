@@ -92,6 +92,13 @@ class Config:
         "de": "Deutsch"
     }
 
+    # region recherche plein texte des bulletins
+    # Moteur Meilisearch (cf. docker-compose.yml et gallica/README-RECHERCHE.md).
+    # Interrogé uniquement par le serveur, jamais par le navigateur.
+    MEILI_URL = os.environ.get("MEILI_URL", "http://127.0.0.1:7700")
+    MEILI_KEY = os.environ.get("MEILI_KEY", "change-me-meilisearch-master-key")
+    # endregion
+
     # region cors
     CORS_ALLOW_HEADERS = "*"
     CORS_ALWAYS_SEND = True

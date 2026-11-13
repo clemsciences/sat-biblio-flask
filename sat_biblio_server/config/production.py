@@ -21,6 +21,7 @@ email_address = get_secret("email_address", "")
 password = get_secret("mail_password", "")
 secret_key = get_secret("secret_key", "SECRET")
 jwt_secret_key = get_secret("jwt_secret_key", "JWT_SECRET")
+meili_key = get_secret("meili_key", "")
 
 
 class Config:
@@ -88,6 +89,13 @@ class Config:
         "fr": "Français",
         "de": "Deutsch"
     }
+
+    # region recherche plein texte des bulletins
+    # Meilisearch écoute sur la boucle locale du serveur : le corpus océrisé est
+    # réservé aux bénévoles authentifiés (cf. gallica/RIGHTS.md).
+    MEILI_URL = os.environ.get("MEILI_URL", "http://127.0.0.1:7700")
+    MEILI_KEY = meili_key
+    # endregion
 
     # region cors
     CORS_ALLOW_HEADERS = "*"
