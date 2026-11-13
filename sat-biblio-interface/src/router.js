@@ -54,6 +54,8 @@ import LireEnregistrementComplet from "./components/enregistrement_complet/LireE
 import ListeEnregistrementComplet from "./components/enregistrement_complet/ListeEnregistrementComplet.vue";
 import SatSubscription from "@/components/societaire/SatSubscription.vue";
 import MergeAuthors from "@/components/admin/MergeAuthors.vue";
+import RechercheBulletins from "@/components/bulletins/RechercheBulletins.vue";
+import PageBulletin from "@/components/bulletins/PageBulletin.vue";
 
 const router = createRouter({
     history: createWebHistory(),
@@ -79,6 +81,21 @@ const router = createRouter({
             component: RechercheView,
             meta: {needAuth: false, reachableFrom: rights.lecteur}
         },
+        // region bulletins océrisés
+        // Corpus réservé aux bénévoles authentifiés (cf. gallica/RIGHTS.md).
+        {
+            name: "bulletins-recherche",
+            path: '/bulletins/recherche',
+            component: RechercheBulletins,
+            meta: {needAuth: true, reachableFrom: rights.lecteur}
+        },
+        {
+            name: "bulletins-page",
+            path: '/bulletins/:ark/page/:ordre',
+            component: PageBulletin,
+            meta: {needAuth: true, reachableFrom: rights.lecteur}
+        },
+        // endregion
         {
             path: '/',
             component: AccueilView,

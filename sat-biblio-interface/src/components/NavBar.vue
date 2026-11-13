@@ -27,6 +27,7 @@
               <BDropdownItem to="/statistiques" v-if="connected">Statistiques</BDropdownItem>
 <!--              <BDropdownItem to="/cotes">Cotes</BDropdownItem>-->
               <BDropdownItem to="/mots-clefs">Mots clef</BDropdownItem>
+              <BDropdownItem to="/bulletins/recherche" v-if="connected">Bulletins océrisés</BDropdownItem>
               <BDropdownItem to="/enregistrement/liste" v-if="isAdmin">Liste des enregistrements</BDropdownItem>
               <BDropdownItem to="/auteur/liste">Auteurs</BDropdownItem>
               <BDropdownItem to="/reference-livre/liste" v-if="isAdmin">Références bibliographiques</BDropdownItem>
