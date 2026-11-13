@@ -42,6 +42,17 @@ These recur across all pre-1950 issues and should be checked for every new file:
 - **`Dr`** → `D 1'` or `D 1'`
 - Stray symbols inside proper names and words (inserted `*`, `fi`, `fj`, `£`, `U`, `Q`, `$§`)
 
+## Full-text search
+
+`indexation/` + `build_corpus.py` turn `textes/*.txt` into one document per page
+(`index/pages.jsonl`), which `index_meilisearch.py` pushes into Meilisearch for the
+`/bulletins/…` routes of the Flask API. Entities come from a gazetteer (SAT 2004
+publication table + Indre-et-Loire communes), periods from rules that also handle the OCR
+mangling of Roman numerals listed above. See `README-RECHERCHE.md`.
+
+Note for any new fetching work: `fetch_bulletins.py` drops empty views, so a line index in
+`textes/*.txt` is **not** a Gallica view number.
+
 ## Legal context
 
 The OCR texts are fetched from Gallica under the TDM (text and data mining) exception (art. L.342-3-1 CPI). The use is strictly analytical (no model training). The resulting service is restricted to authenticated SAT volunteers, not made public. See `RIGHTS.md` for the full legal analysis.

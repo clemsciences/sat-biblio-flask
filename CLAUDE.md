@@ -73,6 +73,13 @@ ansible-playbook -i inventory.ini rebuild-web-sites.yaml -k
 
 **Pagination** — `routes/utils.py` `get_pagination(request)` returns `(n_page, size, sort_by, sort_desc)` from query params; used uniformly by list endpoints.
 
+**Bulletin full-text search** — `routes/bulletin_routes.py` exposes `/bulletins/…` over a
+Meilisearch index of the OCR corpus in `gallica/`. The index is built offline by
+`gallica/build_corpus.py` + `gallica/index_meilisearch.py`; the Flask side only proxies
+queries (`services/meili.py`) and formats citations (`data/citation.py`). All routes require
+authentication — the corpus must not be public (see `gallica/RIGHTS.md`). Full description in
+`gallica/README-RECHERCHE.md`.
+
 **All JSON responses** use the helper `json_result(success: bool, message="", **data)` from `sat_biblio_server/utils.py`.
 
 ### Frontend
@@ -94,6 +101,7 @@ ansible-playbook -i inventory.ini rebuild-web-sites.yaml -k
 - `catalogue` / `enregistrement-complet` — combined view of reference + record
 - `emprunt` — book loan/borrowing
 - `import` / `export` — bulk data operations
+- `bulletins` — full-text search in the digitised bulletins (`/bulletins/recherche`)
 
 ## Notes
 
