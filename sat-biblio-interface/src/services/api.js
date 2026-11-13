@@ -431,6 +431,26 @@ export function exportCSVRequest(params) {
 }
 // endregion
 
+// region recherche dans les bulletins océrisés
+// Le corpus est réservé aux bénévoles authentifiés : ces routes exigent une
+// session valide côté serveur (cf. gallica/RIGHTS.md).
+export function rechercherBulletins(params, token) {
+  return api.get(`/bulletins/recherche/?${params}`, { headers: { Authorization: `Bearer ${token}` } });
+}
+
+export function getFasciculesBulletins(token) {
+  return api.get("/bulletins/fascicules/", { headers: { Authorization: `Bearer ${token}` } });
+}
+
+export function getPageBulletin(ark, ordre, token) {
+  return api.get(`/bulletins/${ark}/pages/${ordre}/`, { headers: { Authorization: `Bearer ${token}` } });
+}
+
+export function suggestionsBulletins(params, token) {
+  return api.get(`/bulletins/suggestions/?${params}`, { headers: { Authorization: `Bearer ${token}` } });
+}
+// endregion
+
 // region search
 export function searchWorks(params) {
   return api.get(`/search/works/${params}`);
