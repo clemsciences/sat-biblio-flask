@@ -27,6 +27,7 @@ from sat_biblio_server.database.books_2023 import EmpruntLivre2023DB, Enregistre
 from sat_biblio_server.database.users import UserDB
 from sat_biblio_server.database.events import LogEventDB
 from sat_biblio_server.database.imports import ImportDB, ImportedItemsDB
+from sat_biblio_server.database.fonds_prives import FondsPriveDB, ElementFondsPriveDB, RevisionDB
 from sat_biblio_server.utils import json_result
 from sat_biblio_server.limiter import limiter, LOGIN_LIMIT
 
@@ -67,6 +68,27 @@ class SatAdminModelView(ModelView):
     def inaccessible_callback(self, name, **kwargs):
         # redirect to login page if user doesn't have access
         return redirect(url_for('admin.login_view', next=request.url))
+
+
+class FondsPriveAdminView(SatAdminModelView):
+    column_exclude_list = ["notice", "texte_source", "conditions_acces"]
+    column_searchable_list = ["code", "donateur"]
+    form_excluded_columns = ["elements"]
+
+
+class FondsPriveElementAdminView(SatAdminModelView):
+    # Les textes longs et la liste des enfants alourdissent inutilement la liste.
+    column_exclude_list = ["description", "texte_source"]
+    column_searchable_list = ["code", "intitule"]
+    form_excluded_columns = ["enfants"]
+
+
+class RevisionAdminView(SatAdminModelView):
+    # L'historique ne se modifie pas à la main.
+    can_create = False
+    can_edit = False
+    can_delete = False
+    column_exclude_list = ["donnees"]
 
 
 class AdminLoginForm(wtforms.Form):
@@ -186,6 +208,8 @@ def create_app(config):
     event.listen(Author2023DB, 'before_update', update_date_derniere_modification)
     event.listen(ReferenceBibliographiqueLivre2023DB, 'before_update', update_date_derniere_modification)
     event.listen(Enregistrement2023DB, 'before_update', update_date_derniere_modification)
+    event.listen(FondsPriveDB, 'before_update', update_date_derniere_modification)
+    event.listen(ElementFondsPriveDB, 'before_update', update_date_derniere_modification)
 
     # login manager for admin
     lm.init_app(app)
@@ -220,6 +244,9 @@ def create_app(config):
     admin.add_view(SatAdminModelView(ImportDB, db.session))
     admin.add_view(SatAdminModelView(ImportedItemsDB, db.session))
     admin.add_view(SatAdminModelView(LogEventDB, db.session))
+    admin.add_view(FondsPriveAdminView(FondsPriveDB, db.session, category="Fonds privés"))
+    admin.add_view(FondsPriveElementAdminView(ElementFondsPriveDB, db.session, category="Fonds privés"))
+    admin.add_view(RevisionAdminView(RevisionDB, db.session, category="Fonds privés"))
 
     # migration
     migrate.init_app(app, db)
