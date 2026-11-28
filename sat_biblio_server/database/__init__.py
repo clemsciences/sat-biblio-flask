@@ -12,3 +12,4 @@ from .events import LogEventDB, EventEnum
 from .thematiques import ThematiqueDB, BenevoleThematique, EnregistrementThematiqueDB, NoteThematiqueDB, \
     DemandeBibliographiqueDB, EnregistrementDemandeDB, DemandeThematiqueDB, FichierJointDB
 from .espace_personnel import RechercheEnregistreeDB, FavoriDB, ListeFavorisDB, FavoriDansListe
+from .fonds_prives import FondsPriveDB, ElementFondsPriveDB, RevisionDB, NiveauElementFondsPrive
