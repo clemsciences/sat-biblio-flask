@@ -77,8 +77,18 @@ ansible-playbook -i inventory.ini rebuild-web-sites.yaml -k
 Meilisearch index of the OCR corpus in `gallica/`. The index is built offline by
 `gallica/build_corpus.py` + `gallica/index_meilisearch.py`; the Flask side only proxies
 queries (`services/meili.py`) and formats citations (`data/citation.py`). All routes require
-authentication — the corpus must not be public (see `gallica/RIGHTS.md`). Full description in
-`gallica/README-RECHERCHE.md`.
+authentication. Full description in `gallica/README-RECHERCHE.md`.
+
+Rights on the bulletin data (see `gallica/RIGHTS.md`): since 21 November 2026 the BnF (orally)
+and the SAT, as publisher, agree that data drawn from the bulletins may be shared beyond the
+circle of volunteers. Before sharing anything publicly, keep in mind what is still pending or
+restricted:
+- the BnF agreement is not yet in writing, and the SAT decision is not yet recorded;
+- authors' rights: without a transfer of rights to the SAT, texts by authors who died less than
+  70 years ago may only be quoted briefly, with the author's name and the reference;
+- personal data: the member lists and members' addresses printed in the bulletins must never be
+  shown or shared — keep them out of anything made public (including a public git push of
+  `gallica/textes/`).
 
 **All JSON responses** use the helper `json_result(success: bool, message="", **data)` from `sat_biblio_server/utils.py`.
 
