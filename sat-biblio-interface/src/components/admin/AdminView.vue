@@ -33,7 +33,7 @@
     <BRow v-if="isAdmin">
       <BButton to="/administrateur/imports" class="m-2">Gestionnaire d'importation</BButton>
     </BRow>
-    <BRow v-if="isEditor">
+    <BRow v-if="isManager">
       <BButton to="/administrateur/fusionner-auteurs" class="m-2">Fusionner des auteurs</BButton>
       <BButton to="/administrateur/fusionner-editeurs" class="m-2">Fusionner des éditeurs</BButton>
     </BRow>
@@ -56,8 +56,9 @@ export default {
     isAdmin() {
       return this.$store.getters.isAdmin;
     },
-    isEditor() {
-      return this.$store.getters.canEdit;
+    // Fusion des auteurs et des éditeurs : droit gestionnaire (comme le menu « Autres »).
+    isManager() {
+      return this.$store.getters.canManage;
     }
   },
   data: function() {
