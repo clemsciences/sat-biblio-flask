@@ -55,7 +55,15 @@ Note for any new fetching work: `fetch_bulletins.py` drops empty views, so a lin
 
 ## Legal context
 
-The OCR texts are fetched from Gallica under the TDM (text and data mining) exception (art. L.342-3-1 CPI). The use is strictly analytical (no model training). The resulting service is restricted to authenticated SAT volunteers, not made public. See `RIGHTS.md` for the full legal analysis.
+The OCR texts are fetched from Gallica under the TDM (text and data mining) exception (art. L.342-3-1 CPI). The use is analytical (no model training). The search service itself is restricted to authenticated users.
+
+Since 21 November 2026, the BnF (orally) and the SAT, as publisher, agree that data drawn from the bulletins may be shared beyond the circle of volunteers (e.g. in the game "Tours à travers les âges"). Limits that still apply:
+
+- the BnF agreement still has to be obtained in writing, and the SAT decision recorded;
+- authors' rights: without a transfer of rights to the SAT, texts by authors who died less than 70 years ago may only be quoted briefly, with the author's name and the reference;
+- personal data: member lists and members' addresses printed in the bulletins are never shown or shared — strip them from anything made public, including `textes/` if it is ever pushed to a public repository.
+
+See `RIGHTS.md` for the full legal analysis and its 21 November 2026 update.
 
 ## Research context
 
