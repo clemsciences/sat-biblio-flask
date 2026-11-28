@@ -265,6 +265,8 @@ class ReferenceBibliographiqueLivre2023:
             reference_db.editeur = reference["editeur"]
         else:
             reference_db.editeur = "s. ed."
+        # Vide : déduit de l'éditeur tel qu'imprimé au moment de l'écriture en base.
+        reference_db.editeur_normalise = (reference.get("editeur_normalise") or "").strip()[:200]
         if "publication_annee" in reference and reference["publication_annee"]:
             reference_db.annee = reference["publication_annee"]
         elif "annee" in reference and reference["annee"]:
@@ -299,6 +301,7 @@ class ReferenceBibliographiqueLivre2023:
                 titre=reference_db.titre,
                 lieu_edition=reference_db.lieu_edition,
                 editeur=reference_db.editeur,
+                editeur_normalise=reference_db.editeur_normalise,
                 annee=reference_db.annee,
                 publication_annee=reference_db.annee,
                 nb_page=reference_db.nb_page,
@@ -629,6 +632,8 @@ class EnregistrementComplet2023:
             reference_db.editeur = enregistrement_complet["editeur"]
         else:
             reference_db.editeur = "s. ed."
+        # Vide : déduit de l'éditeur tel qu'imprimé au moment de l'écriture en base.
+        reference_db.editeur_normalise = (enregistrement_complet.get("editeur_normalise") or "").strip()[:200]
         if "publication_annee" in enregistrement_complet and enregistrement_complet["publication_annee"]:
             reference_db.annee = enregistrement_complet["publication_annee"]
         elif "annee" in enregistrement_complet and enregistrement_complet["annee"]:
@@ -720,6 +725,7 @@ class EnregistrementComplet2023:
                 titre=reference_db.titre,
                 lieu_edition=reference_db.lieu_edition,
                 editeur=reference_db.editeur,
+                editeur_normalise=reference_db.editeur_normalise,
                 publication_annee=reference_db.annee,
                 nb_page=reference_db.nb_page,
                 reference_description=reference_db.description,

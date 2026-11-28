@@ -15,6 +15,7 @@
           @update:titre="reference.titre = $event"
           @update:lieu_edition="reference.lieu_edition = $event"
           @update:editeur="reference.editeur = $event"
+          @update:editeur_normalise="reference.editeur_normalise = $event"
           @update:annee="reference.annee = $event"
           @update:nb_page="reference.nb_page = $event"
           @update:description="reference.description = $event"
@@ -51,6 +52,7 @@ export default {
         titre: this.reference.titre,
         lieu_edition: this.reference.lieu_edition,
         editeur: this.reference.editeur,
+        editeur_normalise: this.reference.editeur_normalise,
         annee: this.reference.annee,
         nb_page: this.reference.nb_page,
         valide: this.isManager,

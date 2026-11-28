@@ -54,6 +54,7 @@ import LireEnregistrementComplet from "./components/enregistrement_complet/LireE
 import ListeEnregistrementComplet from "./components/enregistrement_complet/ListeEnregistrementComplet.vue";
 import SatSubscription from "@/components/societaire/SatSubscription.vue";
 import MergeAuthors from "@/components/admin/MergeAuthors.vue";
+import MergePublishers from "@/components/admin/MergePublishers.vue";
 
 const router = createRouter({
     history: createWebHistory(),
@@ -353,6 +354,12 @@ const router = createRouter({
             name: "merge-authors",
             path: '/administrateur/fusionner-auteurs',
             component: MergeAuthors,
+            meta: {needAuth: true, reachableFrom: rights.editeur}
+        },
+        {
+            name: "merge-publishers",
+            path: '/administrateur/fusionner-editeurs',
+            component: MergePublishers,
             meta: {needAuth: true, reachableFrom: rights.editeur}
         },
         {
