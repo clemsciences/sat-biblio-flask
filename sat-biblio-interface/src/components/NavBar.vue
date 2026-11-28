@@ -35,7 +35,7 @@
             </BNavItemDropdown>
           </BNavItem>
 <!--          <BNavItem class="active nav-link space-around titre-nav-item" to="/rechercher">Rechercher</BNavItem>-->
-          <BNavItem v-if="isManager">
+          <BNavItem v-if="isEditor">
             <BNavItemDropdown text="Autres" class="titre-nav-item">
               <BDropdownGroup v-if="isManager" id="group-borrowing" header="Emprunter" class="my-nav-group">
                 <BDropdownItem to="/emprunt/livre">Nouvel emprunt</BDropdownItem>
@@ -44,13 +44,16 @@
                 <BDropdownItem v-if="isAdmin" to="/evenements">Logs</BDropdownItem>
                 <BDropdownItem v-if="isAdmin" to="/dublin-core">Dublin Core</BDropdownItem>
               </BDropdownGroup>
-              <BDropdownGroup v-if="isEditor" id="group-editor" header="Editeur">
-                <BDropdownItem to="/exporter">Exporter</BDropdownItem>
+              <!-- Éditeur : seulement la recherche dans les bulletins ; le reste est réservé au gestionnaire. -->
+              <BDropdownGroup v-if="isEditor" id="group-editor" header="Éditeur">
                 <BDropdownItem to="/rechercher/bulletins">Recherche bulletin</BDropdownItem>
+              </BDropdownGroup>
+              <BDropdownGroup v-if="isManager" id="group-manager" header="Gestionnaire" class="my-nav-group">
+                <BDropdownItem to="/exporter">Exporter</BDropdownItem>
                 <BDropdownItem to="/administrateur/fusionner-auteurs">Fusionner des auteurs</BDropdownItem>
                 <BDropdownItem to="/administrateur/fusionner-editeurs">Fusionner des éditeurs</BDropdownItem>
               </BDropdownGroup>
-              <BDropdownGroup v-if="isEditor" id="group-admin" header="Admin" class="my-nav-group">
+              <BDropdownGroup v-if="isManager" id="group-admin" header="Admin" class="my-nav-group">
                 <BDropdownItem to="/administrateur">Admin</BDropdownItem>
 <!--                <BDropdownItem to="/gestionnaire-importation">Gestionnaire d'importation</BDropdownItem>-->
               </BDropdownGroup>
