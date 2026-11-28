@@ -7,9 +7,12 @@ import os
 
 from sat_biblio_server.managers.export_manager import ExportCatalogueManager
 from sat_biblio_server import sat_biblio, json_result, Enregistrement2023DB, PACKDIR
+from sat_biblio_server.routes.check_routes import validation_droit_et_retour_defaut
+from sat_biblio_server.utils import UserRight
 
 
 @sat_biblio.route("/export/csv/", methods=["GET"])
+@validation_droit_et_retour_defaut(UserRight.gestionnaire, ["GET"])
 def export_catalogue():
     """
 
@@ -29,6 +32,7 @@ def export_catalogue():
 
 
 @sat_biblio.route("/export/xlsx/", methods=["GET"])
+@validation_droit_et_retour_defaut(UserRight.gestionnaire, ["GET"])
 def export_catalogue_xlsx():
     """
 
