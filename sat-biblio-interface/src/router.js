@@ -352,13 +352,18 @@ const router = createRouter({
         },
         {
             name: "merge-authors",
-            path: '/administrateur/fusionner-auteurs',
+            path: '/gestionnaire/fusionner-auteurs',
             component: MergeAuthors,
             meta: {needAuth: true, reachableFrom: rights.gestionnaire}
         },
         {
+            // Ancienne adresse, conservée pour les favoris.
+            path: '/administrateur/fusionner-auteurs',
+            redirect: '/gestionnaire/fusionner-auteurs',
+        },
+        {
             name: "merge-publishers",
-            path: '/administrateur/fusionner-editeurs',
+            path: '/gestionnaire/fusionner-editeurs',
             component: MergePublishers,
             meta: {needAuth: true, reachableFrom: rights.gestionnaire}
         },

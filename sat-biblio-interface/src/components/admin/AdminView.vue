@@ -34,8 +34,8 @@
       <BButton to="/administrateur/imports" class="m-2">Gestionnaire d'importation</BButton>
     </BRow>
     <BRow v-if="isManager">
-      <BButton to="/administrateur/fusionner-auteurs" class="m-2">Fusionner des auteurs</BButton>
-      <BButton to="/administrateur/fusionner-editeurs" class="m-2">Fusionner des éditeurs</BButton>
+      <BButton to="/gestionnaire/fusionner-auteurs" class="m-2">Fusionner des auteurs</BButton>
+      <BButton to="/gestionnaire/fusionner-editeurs" class="m-2">Fusionner des éditeurs</BButton>
     </BRow>
     <BRow>
       <BButton @click="generateArk" class="m-2">Générer ARK</BButton>
