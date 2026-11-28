@@ -19,7 +19,8 @@ from flask_admin.contrib.sqla import ModelView
 from flask_migrate import Migrate
 
 from sqlalchemy import event
-from sat_biblio_server.database.db_manager import db, update_date_derniere_modification
+from sat_biblio_server.database.db_manager import db, update_date_derniere_modification, \
+    completer_editeur_normalise
 # from sat_biblio_server.database.books import EmpruntLivreDB, EnregistrementDB,
 # AuthorDB, ReferenceBibliographiqueLivreDB
 from sat_biblio_server.database.books_2023 import EmpruntLivre2023DB, Enregistrement2023DB, \
@@ -186,6 +187,8 @@ def create_app(config):
     event.listen(Author2023DB, 'before_update', update_date_derniere_modification)
     event.listen(ReferenceBibliographiqueLivre2023DB, 'before_update', update_date_derniere_modification)
     event.listen(Enregistrement2023DB, 'before_update', update_date_derniere_modification)
+    event.listen(ReferenceBibliographiqueLivre2023DB, 'before_insert', completer_editeur_normalise)
+    event.listen(ReferenceBibliographiqueLivre2023DB, 'before_update', completer_editeur_normalise)
 
     # login manager for admin
     lm.init_app(app)

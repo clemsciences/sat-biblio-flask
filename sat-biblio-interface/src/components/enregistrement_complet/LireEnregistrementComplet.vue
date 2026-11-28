@@ -24,6 +24,7 @@
         @update:titre="bookRecordWithReference.titre = $event"
         @update:lieu_edition="bookRecordWithReference.lieu_edition = $event"
         @update:editeur="bookRecordWithReference.editeur = $event"
+        @update:editeur_normalise="bookRecordWithReference.editeur_normalise = $event"
         @update:publication_annee="bookRecordWithReference.publication_annee = $event"
         @update:nb_page="bookRecordWithReference.nb_page = $event"
         @update:reference_description="bookRecordWithReference.reference_description = $event"
@@ -93,6 +94,7 @@ export default {
               this.bookRecordWithReference.titre = recordWithReference.titre;
               this.bookRecordWithReference.lieu_edition = recordWithReference.lieu_edition;
               this.bookRecordWithReference.editeur = recordWithReference.editeur;
+              this.bookRecordWithReference.editeur_normalise = recordWithReference.editeur_normalise || "";
               this.bookRecordWithReference.publication_annee = recordWithReference.publication_annee;
               this.bookRecordWithReference.nb_page = recordWithReference.nb_page;
               this.bookRecordWithReference.valide = recordWithReference.valide;
@@ -119,6 +121,7 @@ export default {
         titre: this.bookRecordWithReference.titre,
         lieu_edition: this.bookRecordWithReference.lieu_edition,
         editeur: this.bookRecordWithReference.editeur,
+        editeur_normalise: this.bookRecordWithReference.editeur_normalise,
         publication_annee: this.bookRecordWithReference.publication_annee,
         nb_page: this.bookRecordWithReference.nb_page,
         reference_description: this.bookRecordWithReference.reference_description,

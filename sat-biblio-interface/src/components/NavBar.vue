@@ -48,6 +48,7 @@
                 <BDropdownItem to="/exporter">Exporter</BDropdownItem>
                 <BDropdownItem to="/rechercher/bulletins">Recherche bulletin</BDropdownItem>
                 <BDropdownItem to="/administrateur/fusionner-auteurs">Fusionner des auteurs</BDropdownItem>
+                <BDropdownItem to="/administrateur/fusionner-editeurs">Fusionner des éditeurs</BDropdownItem>
               </BDropdownGroup>
               <BDropdownGroup v-if="isEditor" id="group-admin" header="Admin" class="my-nav-group">
                 <BDropdownItem to="/administrateur">Admin</BDropdownItem>

@@ -142,6 +142,7 @@ def book_reference(id_):
             ref_biblio_db.titre = data["titre"]
             ref_biblio_db.lieu_edition = data["lieu_edition"]
             ref_biblio_db.editeur = data["editeur"]
+            ref_biblio_db.editeur_normalise = (data.get("editeur_normalise") or "").strip()[:200]
             ref_biblio_db.annee = data["annee"]
             ref_biblio_db.nb_page = data["nb_page"]
 

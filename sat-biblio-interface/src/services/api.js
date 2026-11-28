@@ -116,6 +116,22 @@ export function mergeAuthors(idKeep, idDelete, token) {
   return api.post("/authors/merge/", {id_keep: idKeep, id_delete: idDelete}, { headers: { Authorization: `Bearer ${token}` } });
 }
 
+export function searchPublishers(params, token) {
+  return api.get(`/publishers/?${params}`, { headers: { Authorization: `Bearer ${token}` } });
+}
+
+export function getPublisherDuplicates(params, token) {
+  return api.get(`/publishers/duplicates/?${params}`, { headers: { Authorization: `Bearer ${token}` } });
+}
+
+export function getPublisherReferences(nom, token) {
+  return api.get(`/publishers/references/?${new URLSearchParams({nom})}`, { headers: { Authorization: `Bearer ${token}` } });
+}
+
+export function mergePublishers(garder, fusionner, token) {
+  return api.post("/publishers/merge/", {garder, fusionner}, { headers: { Authorization: `Bearer ${token}` } });
+}
+
 export function getAuthorDuplicates(token) {
   return api.get("/authors/duplicates/", { headers: { Authorization: `Bearer ${token}` } });
 }

@@ -79,15 +79,25 @@ class RecordWithReferenceHelper:
                 )
             )
         if editeur:
-            # Comparaison sans accents ni casse (fonction SQLite sort_key).
+            # Comparaison sans accents ni casse (fonction SQLite sort_key), sur
+            # l'éditeur normalisé ou sur l'éditeur tel qu'imprimé.
             # .has() (EXISTS) plutôt qu'une jointure, pour ne pas entrer en
             # conflit avec les jointures titre/auteur ci-dessous.
-            from sat_biblio_server.database.db_manager import text_sort_key
-            the_query = the_query.filter(
-                Enregistrement2023DB.reference.has(
-                    func.sort_key(ReferenceBibliographiqueLivre2023DB.editeur).like(f"%{text_sort_key(editeur)}%")
-                )
-            )
+            # Les formes compactes (sans ponctuation ni espaces) rapprochent en
+            # plus « C.L.D. » et « CLD ».
+            from sat_biblio_server.database.db_manager import text_sort_key, compact_key
+            motif = f"%{text_sort_key(editeur)}%"
+            conditions = [
+                func.sort_key(ReferenceBibliographiqueLivre2023DB.editeur_normalise).like(motif),
+                func.sort_key(ReferenceBibliographiqueLivre2023DB.editeur).like(motif),
+            ]
+            if compact_key(editeur):
+                motif_compact = f"%{compact_key(editeur)}%"
+                conditions += [
+                    func.compact_key(ReferenceBibliographiqueLivre2023DB.editeur_normalise).like(motif_compact),
+                    func.compact_key(ReferenceBibliographiqueLivre2023DB.editeur).like(motif_compact),
+                ]
+            the_query = the_query.filter(Enregistrement2023DB.reference.has(or_(*conditions)))
         if titre:
             the_query = the_query.join(ReferenceBibliographiqueLivre2023DB) \
                 .filter(ReferenceBibliographiqueLivre2023DB.titre.ilike(f"%{titre}%"))
@@ -248,8 +258,9 @@ def book_records_with_reference():
             elif sort_by == "editeur":
                 # Sous-requête corrélée plutôt qu'une jointure : les filtres
                 # titre/auteur joignent déjà la référence. sort_key ignore
-                # accents, casse et ponctuation de tête.
-                field = (db.session.query(func.sort_key(ReferenceBibliographiqueLivre2023DB.editeur))
+                # accents, casse et ponctuation de tête. Éditeur inconnu ("")
+                # -> NULL, pour le placer en fin de liste dans les deux sens.
+                field = (db.session.query(func.nullif(func.sort_key(ReferenceBibliographiqueLivre2023DB.editeur_normalise), ""))
                          .filter(ReferenceBibliographiqueLivre2023DB.id == Enregistrement2023DB.id_reference)
                          .correlate(Enregistrement2023DB)
                          .scalar_subquery())
@@ -257,9 +268,13 @@ def book_records_with_reference():
                 field = Enregistrement2023DB.cote
 
             if sort_desc:
-                the_query = the_query.order_by(field.desc(), Enregistrement2023DB.id.desc())
+                order = field.desc()
             else:
-                the_query = the_query.order_by(field.asc(), Enregistrement2023DB.id.asc())
+                order = field.asc()
+            if sort_by == "editeur":
+                order = order.nulls_last()
+            the_query = the_query.order_by(order, Enregistrement2023DB.id.desc() if sort_desc
+                                           else Enregistrement2023DB.id.asc())
         elif sort_desc:
             the_query = the_query.order_by(Enregistrement2023DB.cote.desc(), Enregistrement2023DB.id.desc())
         else:
@@ -274,6 +289,7 @@ def book_records_with_reference():
             if record and record['reference']:
                 record["authors"] = ", ".join([author["first_name"] + " " + author["family_name"] for author in record["reference"]['authors']])
                 record["editeur"] = record["reference"].get("editeur", "")
+                record["editeur_normalise"] = record["reference"].get("editeur_normalise", "")
                 record["reference"] = record['reference']['titre']
                 enregistrements.append(record)
             else:
@@ -369,6 +385,7 @@ def book_record_with_reference(id_):
             previous_reference_db.authors_form = current_reference_db.authors_form
             previous_reference_db.titre = current_reference_db.titre
             previous_reference_db.editeur = current_reference_db.editeur
+            previous_reference_db.editeur_normalise = current_reference_db.editeur_normalise
             previous_reference_db.lieu_edition = current_reference_db.lieu_edition
             previous_reference_db.annee = current_reference_db.annee
             previous_reference_db.nb_page = current_reference_db.nb_page

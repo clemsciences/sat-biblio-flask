@@ -212,6 +212,13 @@
             :sort-by="tableSortBy"
             @row-clicked="goToEnregistrementComplet">
       <template #table-caption>La liste des références bibliographiques dans la base.</template>
+      <template #cell(editeur)="data">
+        <!-- Éditeur normalisé (celui du tri et du filtre), puis la forme imprimée si elle diffère. -->
+        <span v-if="data.item.editeur_normalise">{{ data.item.editeur_normalise }}</span>
+        <span v-else class="text-muted">Inconnu</span>
+        <div v-if="data.item.editeur_normalise && data.item.editeur && data.item.editeur !== data.item.editeur_normalise"
+             class="small text-muted">{{ data.item.editeur }}</div>
+      </template>
     </BTable>
 
     <BRow>

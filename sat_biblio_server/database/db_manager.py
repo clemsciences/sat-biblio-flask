@@ -50,6 +50,38 @@ def text_sort_key(value):
     return re.sub(r"^[^\w]+", "", s).strip()
 
 
+def compact_key(value):
+    """Comme text_sort_key, sans aucune ponctuation ni espace : « C. L. D. » -> « cld »."""
+    return re.sub(r"[\W_]", "", text_sort_key(value))
+
+
+# Mentions d'éditeur inconnu (« s. ed. », « s. n. »…), comparées sans ponctuation ni espaces.
+EDITEURS_INCONNUS = {"", "sed", "se", "sn", "sansediteur", "editeurinconnu", "inconnu"}
+
+
+def est_editeur_inconnu(value) -> bool:
+    return compact_key(value) in EDITEURS_INCONNUS
+
+
+def editeur_normalise_par_defaut(editeur) -> str:
+    """Éditeur normalisé proposé à partir de l'éditeur tel qu'imprimé.
+
+    Simple nettoyage des espaces ; une mention d'éditeur inconnu donne "".
+    Le regroupement des variantes se fait ensuite à la main (fusion).
+    """
+    if est_editeur_inconnu(editeur):
+        return ""
+    return re.sub(r"\s+", " ", str(editeur)).strip()[:200]
+
+
+def completer_editeur_normalise(mapper, connection, target):
+    """Avant écriture d'une référence : un éditeur normalisé vide est déduit de
+    l'éditeur tel qu'imprimé. Couvre tous les chemins de création (formulaires,
+    imports, scripts) sans avoir à les modifier un par un."""
+    if not (target.editeur_normalise or "").strip():
+        target.editeur_normalise = editeur_normalise_par_defaut(target.editeur)
+
+
 @event.listens_for(Engine, "connect")
 def register_sqlite_functions(dbapi_connection, connection_record):
     """Enregistre les fonctions SQL personnalisées (disponibles pour SQLite)."""
@@ -59,6 +91,7 @@ def register_sqlite_functions(dbapi_connection, connection_record):
         dbapi_connection.create_function("extract_year", 1, extract_year_from_text)
         dbapi_connection.create_function("normalize_place", 1, normalize_place)
         dbapi_connection.create_function("sort_key", 1, text_sort_key, deterministic=True)
+        dbapi_connection.create_function("compact_key", 1, compact_key, deterministic=True)
 
 
 class JsonEncodedDict(db.TypeDecorator):

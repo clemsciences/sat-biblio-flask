@@ -110,7 +110,12 @@ class ReferenceBibliographiqueLivre2023DB(db.Model):
     authors_form = db.Column(db.String(1024), default="", nullable=False)
     titre = db.Column(db.String(200), nullable=False)
     lieu_edition = db.Column(db.String(100), default="s. l.")
+    # Éditeur tel qu'imprimé dans le livre : sert à citer l'ouvrage, jamais modifié par une fusion.
     editeur = db.Column(db.String(50), default="s. ed.")
+    # Éditeur normalisé : même valeur pour toutes les références d'un même éditeur.
+    # Sert à la recherche et au tri ; fusionnable (cf. routes/publisher_routes.py).
+    # "" = éditeur inconnu.
+    editeur_normalise = db.Column(db.String(200), default="", server_default="", nullable=False, index=True)
     annee = db.Column(db.String(10), default="s. d.")
     nb_page = db.Column(db.String(10))
     # region meta

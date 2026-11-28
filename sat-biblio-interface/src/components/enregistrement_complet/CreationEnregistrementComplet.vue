@@ -14,6 +14,7 @@
       @update:titre="recordWithReference.titre = $event"
       @update:lieu_edition="recordWithReference.lieu_edition = $event"
       @update:editeur="recordWithReference.editeur = $event"
+      @update:editeur_normalise="recordWithReference.editeur_normalise = $event"
       @update:publication_annee="recordWithReference.publication_annee = $event"
       @update:nb_page="recordWithReference.nb_page = $event"
       @update:reference_description="recordWithReference.reference_description = $event"
