@@ -44,6 +44,7 @@ export class BookReference {
         this.titre = "";
         this.lieu_edition = "";
         this.editeur = "";
+        this.editeur_normalise = "";
         this.annee = "";
         this.nb_page = "";
         this.valide = false;
@@ -95,6 +96,7 @@ export class BookRecordWithReference {
         this.lieu_edition = "";
         // publisher
         this.editeur = "";
+        this.editeur_normalise = "";
         // year of publication
         this.publication_annee = "";
         this.nb_page = "";

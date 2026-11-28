@@ -31,10 +31,14 @@
                           :disabled="disabled"
                           ref="lieu_edition"/>
           </BFormGroup>
-          <BFormGroup label="Editeurs">
+          <BFormGroup label="Éditeur tel qu'imprimé dans le livre"
+                      description="Recopié tel quel : sert à citer l'ouvrage.">
             <BFormInput v-model="editeur"
                           :disabled="disabled"
                           ref="editeur"/>
+          </BFormGroup>
+          <BFormGroup label="Éditeur normalisé">
+            <ChampEditeurNormalise v-model="editeur_normalise" :disabled="disabled"/>
           </BFormGroup>
           <BFormGroup label="Année">
             <BFormInput v-model="publication_annee"
@@ -107,13 +111,14 @@
 
 <script>
 import SuggestionAuteur from "../auteur/SuggestionAuteur.vue";
+import ChampEditeurNormalise from "@/components/reference_livre/ChampEditeurNormalise.vue";
 import {BookRecordWithReference} from "@/services/objectManager";
 import JsonLdHeader from "@/components/web_semantics/JsonLdHeader.vue";
 import {BButton, BCard, BCardBody, BCardHeader, BContainer, BForm, BFormGroup, BFormInput, BFormTextarea} from "bootstrap-vue-next";
 
 export default {
   name: "EnregistrementCompletFormulaire",
-  components: {BButton, BCard, BCardBody, BCardHeader, BFormTextarea, BFormInput, BContainer, BFormGroup, BForm, JsonLdHeader, SuggestionAuteur},
+  components: {BButton, BCard, BCardBody, BCardHeader, BFormTextarea, BFormInput, BContainer, BFormGroup, BForm, JsonLdHeader, SuggestionAuteur, ChampEditeurNormalise},
   props: {
     recordWithReference: {
       type: BookRecordWithReference
@@ -186,6 +191,14 @@ export default {
       },
       set(value) {
         this.$emit('update:editeur', value);
+      }
+    },
+    editeur_normalise: {
+      get() {
+        return this.recordWithReference.editeur_normalise || "";
+      },
+      set(value) {
+        this.$emit('update:editeur_normalise', value);
       }
     },
     publication_annee: {

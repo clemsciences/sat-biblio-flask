@@ -26,11 +26,15 @@
                     ref="lieu_edition"
       />
     </BFormGroup>
-    <BFormGroup label="Editeurs">
+    <BFormGroup label="Éditeur tel qu'imprimé dans le livre"
+                description="Recopié tel quel : sert à citer l'ouvrage.">
       <BFormInput v-model="editeur"
                     :disabled="disabled"
                     ref="editeur"
       />
+    </BFormGroup>
+    <BFormGroup label="Éditeur normalisé">
+      <ChampEditeurNormalise v-model="editeur_normalise" :disabled="disabled"/>
     </BFormGroup>
     <BFormGroup label="Année">
       <BFormInput v-model="annee"
@@ -64,12 +68,13 @@
 
 <script>
 import SuggestionAuteur from "@/components/auteur/SuggestionAuteur.vue";
+import ChampEditeurNormalise from "@/components/reference_livre/ChampEditeurNormalise.vue";
 import {BookReference} from "@/services/objectManager.js";
 // import BNFSearchBadge from "@/components/badges/BNFSearchBadge";
 
 export default {
   name: "ReferenceLivreFormulaire",
-  components: {SuggestionAuteur, /*BNFSearchBadge*/},
+  components: {SuggestionAuteur, ChampEditeurNormalise, /*BNFSearchBadge*/},
   props: {
     reference: BookReference,
     message: {
@@ -121,6 +126,14 @@ export default {
       },
       set(value) {
         this.$emit('update:editeur', value);
+      }
+    },
+    editeur_normalise: {
+      get() {
+        return this.reference.editeur_normalise || "";
+      },
+      set(value) {
+        this.$emit('update:editeur_normalise', value);
       }
     },
     annee: {

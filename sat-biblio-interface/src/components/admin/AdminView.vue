@@ -35,6 +35,7 @@
     </BRow>
     <BRow v-if="isEditor">
       <BButton to="/administrateur/fusionner-auteurs" class="m-2">Fusionner des auteurs</BButton>
+      <BButton to="/administrateur/fusionner-editeurs" class="m-2">Fusionner des éditeurs</BButton>
     </BRow>
     <BRow>
       <BButton @click="generateArk" class="m-2">Générer ARK</BButton>
