@@ -89,7 +89,7 @@ const router = createRouter({
         {
             path: '/exporter',
             component: ExportView,
-            meta: {needAuth: true, reachableFrom: rights.lecteur}
+            meta: {needAuth: true, reachableFrom: rights.gestionnaire}
         },
         // region utilisateurs
         {
@@ -348,7 +348,7 @@ const router = createRouter({
             name: "administrateur",
             path: "/administrateur",
             component: AdminView,
-            meta: {needAuth: true, reachableFrom: rights.editeur}
+            meta: {needAuth: true, reachableFrom: rights.gestionnaire}
         },
         {
             name: "merge-authors",

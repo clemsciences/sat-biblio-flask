@@ -438,12 +438,12 @@ export function previewCatalogueRequest(key, ignoreNFirstRows, nFirstRows, filte
 // endregion
 
 // region export
-export function exportXLSXRequest(params) {
-  return api.get(`/export/xlsx/${params}`);
+export function exportXLSXRequest(params, token) {
+  return api.get(`/export/xlsx/${params}`, { headers: { Authorization: `Bearer ${token}` } });
 }
 
-export function exportCSVRequest(params) {
-  return api.get(`/export/csv/${params}`);
+export function exportCSVRequest(params, token) {
+  return api.get(`/export/csv/${params}`, { headers: { Authorization: `Bearer ${token}` } });
 }
 // endregion
 
@@ -494,8 +494,8 @@ export function resolveArk(naan, arkName) {
   return api.get(`/ark:/${naan}/${arkName}`);
 }
 
-export function generateArkForAllEntriesMissingOnes() {
-    return api.get(`/ark/generate-for-all-entries-missing-ark/`);
+export function generateArkForAllEntriesMissingOnes(token) {
+    return api.get(`/ark/generate-for-all-entries-missing-ark/`, { headers: { Authorization: `Bearer ${token}` } });
 }
 // endregion
 

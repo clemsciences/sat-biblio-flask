@@ -13,7 +13,8 @@ from flask import request
 
 from sat_biblio_server.managers.ark_manager import ArkManager
 from sat_biblio_server import sat_biblio
-from sat_biblio_server.utils import json_result
+from sat_biblio_server.utils import json_result, UserRight
+from sat_biblio_server.routes.check_routes import validation_droit_et_retour_defaut
 
 __author__ = ["Clément Besnier <clem@clementbesnier.fr>", ]
 
@@ -43,6 +44,7 @@ def ark_name_resolver_route(naan: str, ark_name: str):
 
 
 @sat_biblio.route("/ark/generate-for-all-entries-missing-ark/", methods=["GET"])
+@validation_droit_et_retour_defaut(UserRight.gestionnaire, ["GET"])
 def generate_ark_for_all_entries_missing_ones_route():
     ArkManager.give_ark_names()
     return json_result(True, message="Succès")

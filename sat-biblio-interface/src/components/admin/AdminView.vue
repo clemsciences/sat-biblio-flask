@@ -72,7 +72,7 @@ export default {
       this.$refs.userList.refreshTable();
     },
     generateArk() {
-      generateArkForAllEntriesMissingOnes().then((response) => {
+      generateArkForAllEntriesMissingOnes(this.$store.state.connectionInfo.token).then((response) => {
         this.arkMessage = response.data.message;
       }).catch((error) => {
         this.arkMessage = error;
