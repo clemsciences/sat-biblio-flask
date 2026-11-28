@@ -14,6 +14,9 @@ autre dans toutes les références concernées (comme la fusion des auteurs).
 - GET  /publishers/references/   références d'un éditeur normalisé (``nom``)
 - GET  /publishers/duplicates/   groupes d'éditeurs probablement identiques
 - POST /publishers/merge/        {"garder": "...", "fusionner": ["...", ...]}
+
+Doublons et fusion : droit gestionnaire ; liste et références : tout utilisateur connecté
+(autocomplétion des formulaires).
 """
 import collections
 import json
@@ -141,7 +144,7 @@ def doublons_probables(comptes):
 
 
 @sat_biblio.route("/publishers/duplicates/", methods=["GET"])
-@validation_droit_et_retour_defaut(UserRight.editeur, ["GET"])
+@validation_droit_et_retour_defaut(UserRight.gestionnaire, ["GET"])
 def doublons_editeurs():
     n_page, taille, _, _ = get_pagination(request)
     taille = max(1, min(taille, TAILLE_MAX))
@@ -154,7 +157,7 @@ def doublons_editeurs():
 
 
 @sat_biblio.route("/publishers/merge/", methods=["POST"])
-@validation_droit_et_retour_defaut(UserRight.editeur, ["POST"])
+@validation_droit_et_retour_defaut(UserRight.gestionnaire, ["POST"])
 def fusionner_editeurs():
     data = request.get_json(silent=True) or {}
     garder = re.sub(r"\s+", " ", str(data.get("garder") or "")).strip()

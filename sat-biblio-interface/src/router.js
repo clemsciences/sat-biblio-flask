@@ -354,13 +354,13 @@ const router = createRouter({
             name: "merge-authors",
             path: '/administrateur/fusionner-auteurs',
             component: MergeAuthors,
-            meta: {needAuth: true, reachableFrom: rights.editeur}
+            meta: {needAuth: true, reachableFrom: rights.gestionnaire}
         },
         {
             name: "merge-publishers",
             path: '/administrateur/fusionner-editeurs',
             component: MergePublishers,
-            meta: {needAuth: true, reachableFrom: rights.editeur}
+            meta: {needAuth: true, reachableFrom: rights.gestionnaire}
         },
         {
             name: "log-events",

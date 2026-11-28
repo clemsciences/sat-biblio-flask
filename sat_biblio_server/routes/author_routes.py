@@ -261,14 +261,14 @@ def chercher_auteurs():
 
 
 @sat_biblio.route("/authors/duplicates/", methods=["GET"])
-@validation_droit_et_retour_defaut(UserRight.editeur, ["GET"])
+@validation_droit_et_retour_defaut(UserRight.gestionnaire, ["GET"])
 def get_author_duplicates():
     duplicates = Author2023.get_duplicates()
     return json_result(True, duplicates=duplicates), 200
 
 
 @sat_biblio.route("/authors/merge/", methods=["POST"])
-@validation_droit_et_retour_defaut(UserRight.editeur, ["POST"])
+@validation_droit_et_retour_defaut(UserRight.gestionnaire, ["POST"])
 def merge_authors():
     data = request.get_json()
     id_keep = data.get("id_keep")
