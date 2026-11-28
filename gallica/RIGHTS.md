@@ -70,6 +70,24 @@ Aucun risque résiduel significatif ne subsiste dans ce cadre. À titre de bonne
 
 ---
 
+## Mise à jour du 21 novembre 2026 : accords de la BnF et de la SAT
+
+Deux accords élargissent le cadre ci-dessus, qui reposait sur un usage restreint aux bénévoles :
+
+1. **BnF** : Arnaud Dhermy (BnF) a indiqué oralement à Clément Besnier que l'usage fait des données de la BnF (texte océrisé des bulletins et mémoires de la SAT tiré de Gallica, plans et vues numérisés) est **librement partageable**. Cet avis porte sur les droits propres de la BnF : numérisation, droit *sui generis* sur la base océrisée, conditions d'utilisation de Gallica.
+2. **SAT** : en tant qu'éditrice des bulletins et mémoires, la SAT donne son accord à cet usage (Clément Besnier, membre du Bureau).
+
+Ces accords permettent de partager plus largement les données tirées des bulletins, y compris hors du cercle des bénévoles (par exemple dans le jeu « Tours à travers les âges »).
+
+**Il reste à faire :**
+
+- **Obtenir l'avis de la BnF par écrit** (un courriel d'Arnaud Dhermy ou de `prestations.numeriques@bnf.fr`) qui nomme les usages concernés, et le garder ici.
+- **Garder une trace de l'accord de la SAT** (décision ou compte rendu du Bureau).
+- **Droits des auteurs** : l'accord de l'éditeur couvre un article récent seulement si son auteur a cédé ses droits à la SAT. Les auteurs morts depuis plus de 70 ans sont dans le domaine public. Pour les autres, sans cession, on s'en tient à la courte citation, avec le nom de l'auteur et la référence. Le droit moral des auteurs demeure dans tous les cas.
+- **Données personnelles** : les listes de membres et les adresses des sociétaires présentes dans les bulletins ne sont toujours ni montrées ni partagées.
+
+---
+
 ## Glossaire
 
 **Droit *sui generis* des bases de données**
