@@ -36,3 +36,4 @@ from sat_biblio_server.routes.sat_subscription_routes import *
 from sat_biblio_server.routes.statistics_routes import *
 from sat_biblio_server.routes.csp_routes import *
 from sat_biblio_server.routes.publisher_routes import *
+from sat_biblio_server.routes.fonds_prive_routes import *
