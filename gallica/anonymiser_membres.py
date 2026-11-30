@@ -16,15 +16,20 @@ Tours »…) et les noms d'associations.
 Seules les listes sont traitées : les noms et adresses cités ailleurs (procès-
 verbaux, articles) ne sont pas touchés.
 
+Le dépôt privé sat-bulletins (cloné dans textes/) garde le texte intégral :
+build_corpus.py appelle ``masquer_pages`` pour que l'index de recherche ne
+contienne jamais ces données. En ligne de commande, le script masque des
+fichiers dérivés du corpus avant de les rendre publics.
+
 Une liste commence à un titre « LISTE DES MEMBRES », « LISTE DES NOUVEAUX
 MEMBRES »… et se poursuit sur les pages suivantes tant qu'elles ont la
 densité d'adresses d'une liste. Chaque ligne d'un fichier est une page.
 
 Le script est idempotent : une page déjà traitée ne change plus.
 
-    python anonymiser_membres.py                 # traite textes/, textes/fixes/ et fix_*.py
-    python anonymiser_membres.py --essai         # n'écrit rien, affiche le bilan
-    python anonymiser_membres.py --rapport f.tsv # liste des pages modifiées
+    python anonymiser_membres.py FICHIER…                 # masque ces fichiers
+    python anonymiser_membres.py --essai FICHIER…         # n'écrit rien, affiche le bilan
+    python anonymiser_membres.py --essai --rapport f.tsv  # tout le corpus de textes/ : pages concernées
 """
 import argparse
 import glob
@@ -349,6 +354,14 @@ def traiter_documentation(chemin: str):
 # endregion
 
 
+def masquer_pages(pages: list[str]) -> list[str]:
+    """Copie des pages d'un fascicule (une ligne = une page), listes de membres masquées."""
+    pages = list(pages)
+    for i, depart in regions_de_liste(pages):
+        pages[i] = traiter_page(pages[i], depart)
+    return pages
+
+
 def traiter_fichier(chemin: str):
     with open(chemin, encoding="utf-8") as f:
         pages = f.read().split("\n")
@@ -364,10 +377,13 @@ def traiter_fichier(chemin: str):
 def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("fichiers", nargs="*",
-                        help="par défaut : textes/*.txt, textes/fixes/*.txt et la documentation des corrections")
+                        help="par défaut : textes/*.txt, textes/fixes/*.txt et la documentation des corrections"
+                             " (seulement avec --essai : le corpus privé garde le texte intégral)")
     parser.add_argument("--essai", action="store_true", help="n'écrit rien")
     parser.add_argument("--rapport", help="fichier TSV listant les pages modifiées (avant/après)")
     args = parser.parse_args()
+    if not args.fichiers and not args.essai:
+        parser.error("sans fichier, seul --essai est permis : le corpus privé textes/ garde le texte intégral")
 
     fichiers = args.fichiers or sorted(glob.glob(os.path.join(ICI, "textes", "*.txt"))
                                        + glob.glob(os.path.join(ICI, "textes", "fixes", "*.txt")))

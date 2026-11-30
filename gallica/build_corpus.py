@@ -1,11 +1,17 @@
 """
 Construit le corpus indexable des bulletins et mémoires de la SAT.
 
-Lit les textes océrisés de ``textes/`` et écrit un document JSON par page dans
+Lit les textes océrisés du dépôt privé ``sat-bulletins`` (cloné dans
+``textes/``, ou dans le dossier donné par ``SAT_BULLETINS_TEXTES`` ou
+``--textes``) et écrit un document JSON par page dans
 ``index/pages.jsonl``, prêt à être poussé dans Meilisearch par
 ``index_meilisearch.py``. Le fichier ``index/entites.json`` récapitule les
 vedettes repérées et leur fréquence : il alimente l'autocomplétion et permet de
 contrôler la qualité du repérage.
+
+Les noms et adresses des listes de membres sont masqués au passage
+(``anonymiser_membres.py``) : le dépôt privé garde le texte intégral, l'index
+ne le contient jamais (cf. RIGHTS.md).
 
 Utilisation :
     python build_corpus.py                 # tout le corpus
@@ -26,9 +32,10 @@ from indexation.metadonnees import lire_metadonnees
 from indexation.pages import lire_fascicule
 from indexation.periodes import analyser
 from indexation.vues import ancres_depuis_evaluations, ancres_depuis_pagination, interpoler
+from anonymiser_membres import masquer_pages
 
 RACINE = os.path.dirname(os.path.abspath(__file__))
-TEXTES = os.path.join(RACINE, "textes")
+TEXTES = os.environ.get("SAT_BULLETINS_TEXTES") or os.path.join(RACINE, "textes")
 SORTIE = os.path.join(RACINE, "index")
 TABLE_2004 = os.path.join(RACINE, os.pardir, "sat_biblio_server", "static",
                           "publication_table_2004.db")
@@ -37,18 +44,18 @@ TABLE_2004 = os.path.join(RACINE, os.pardir, "sat_biblio_server", "static",
 _ANNEES_MAX = 40
 
 
-def documents_du_fascicule(chemin: str, gazetteer: Gazetteer) -> list[dict]:
+def documents_du_fascicule(chemin: str, gazetteer: Gazetteer, textes: str = TEXTES) -> list[dict]:
     """Documents Meilisearch d'un fascicule, un par page océrisée."""
     base = os.path.basename(chemin)[:-len(".txt")]
-    pages = lire_fascicule(chemin)
+    pages = lire_fascicule(chemin, transformer=masquer_pages)
     fascicule = lire_metadonnees(chemin, [p.texte for p in pages[:3]])
 
     ancres = ancres_depuis_pagination(
-        os.path.join(TEXTES, "pagination", f"{fascicule.ark}.json"),
+        os.path.join(textes, "pagination", f"{fascicule.ark}.json"),
         [p.numero_imprime for p in pages])
     if not ancres:
         ancres = ancres_depuis_evaluations(
-            os.path.join(TEXTES, "tests", f"{base}-evaluation.md"),
+            os.path.join(textes, "tests", f"{base}-evaluation.md"),
             [p.texte for p in pages])
     vues = interpoler(ancres, len(pages))
 
@@ -106,6 +113,11 @@ def main() -> int:
     print(f"Gazetteer : {len(gazetteer.entrees)} formes")
 
     chemins = sorted(glob.glob(os.path.join(args.textes, "*.txt")))
+    if not chemins:
+        print(f"Aucun texte dans {args.textes} : clonez le dépôt privé sat-bulletins "
+              f"dans gallica/textes ou indiquez son dossier (SAT_BULLETINS_TEXTES, --textes).",
+              file=sys.stderr)
+        return 1
     if args.limite:
         chemins = chemins[:args.limite]
 
@@ -118,7 +130,7 @@ def main() -> int:
 
     with open(chemin_pages, "w", encoding="utf-8") as sortie:
         for i, chemin in enumerate(chemins, start=1):
-            documents = documents_du_fascicule(chemin, gazetteer)
+            documents = documents_du_fascicule(chemin, gazetteer, args.textes)
             for document in documents:
                 sortie.write(json.dumps(document, ensure_ascii=False) + "\n")
                 frequences[PERSONNE].update(document["personnes"])

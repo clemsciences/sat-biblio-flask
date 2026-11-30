@@ -39,3 +39,5 @@ __pycache__
 
 # Artefacts reconstructibles de l'indexation des bulletins (cf. gallica/README-RECHERCHE.md)
 /gallica/index/
+# Texte des bulletins : dépôt privé sat-bulletins, cloné ici (cf. gallica/CLAUDE.md)
+/gallica/textes/

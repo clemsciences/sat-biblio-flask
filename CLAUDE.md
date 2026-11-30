@@ -87,8 +87,9 @@ restricted:
 - authors' rights: without a transfer of rights to the SAT, texts by authors who died less than
   70 years ago may only be quoted briefly, with the author's name and the reference;
 - personal data: the member lists and members' addresses printed in the bulletins must never be
-  shown or shared — keep them out of anything made public (including a public git push of
-  `gallica/textes/`).
+  shown or shared. The OCR texts are therefore not in this repository: `gallica/textes/` is a
+  clone of the private repository `clemsciences/sat-bulletins`, and `gallica/build_corpus.py`
+  masks the member lists when it builds the search index.
 
 **All JSON responses** use the helper `json_result(success: bool, message="", **data)` from `sat_biblio_server/utils.py`.
 
