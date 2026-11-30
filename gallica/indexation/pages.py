@@ -166,8 +166,15 @@ def numeroter(textes: list[str]) -> list[Page]:
     return pages
 
 
-def lire_fascicule(chemin) -> list[Page]:
-    """Lit un fichier ``textes/{annee}_{ark}.txt`` et renvoie ses pages."""
+def lire_fascicule(chemin, transformer=None) -> list[Page]:
+    """Lit un fichier ``textes/{annee}_{ark}.txt`` et renvoie ses pages.
+
+    ``transformer`` reçoit la liste des lignes brutes (une par page) et renvoie
+    la liste à utiliser, par exemple pour masquer les listes de membres.
+    """
     with open(chemin, encoding="utf-8") as f:
-        lignes = [l.strip() for l in f.read().split("\n")]
+        lignes = f.read().split("\n")
+    if transformer is not None:
+        lignes = transformer(lignes)
+    lignes = [l.strip() for l in lignes]
     return numeroter([l for l in lignes if l])
