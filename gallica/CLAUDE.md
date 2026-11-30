@@ -17,6 +17,27 @@ This script pulls ALTO XML from the Gallica API for every issue of the SAT perio
 
 Output filename convention: `{year}_{ark_id}.txt` (e.g. `1915_bpt6k6551764f.txt`).
 
+## Masking members' names and addresses
+
+The member lists printed in the bulletins (general list at the start of a volume, "Liste des
+nouveaux membres admis en …", composition of the bureau) are masked entry by entry: a member's
+name becomes `<membre/>` and their address `<adresse/>`. Section titles, functions (président,
+trésorier…), institutions and association names are kept. Names and addresses elsewhere
+(minutes, articles) are not touched.
+
+```bash
+python anonymiser_membres.py           # textes/, textes/fixes/ and the correction docs/scripts
+python anonymiser_membres.py --essai   # dry run, prints a summary
+```
+
+**Run it after fetching or correcting any text, before committing**: the corpus must never be
+committed with members' names and addresses (see `RIGHTS.md`). The script is idempotent. A list
+is detected from its title or from the shape of its pages (address density and "NAME (First
+name)," entries), up to the "Sociétés correspondantes" section, which is left intact.
+
+Known limit: new members presented during a session ("Présentations… comme membres
+correspondants : M. X, address…") are part of the minutes and are not masked.
+
 ## OCR correction workflow
 
 For each file to correct, three artefacts are produced alongside the corrected file itself:
