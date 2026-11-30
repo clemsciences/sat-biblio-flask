@@ -24,7 +24,15 @@ JSONL, indexation complète en moins d'une minute.
 
 ## 1. Construire le corpus
 
+Le texte des bulletins n'est pas dans ce dépôt : il vit dans le dépôt privé
+`clemsciences/sat-bulletins`, à cloner dans `gallica/textes/` (ou ailleurs, avec
+`SAT_BULLETINS_TEXTES=/chemin` ou `--textes /chemin`). Ce dépôt garde le texte
+intégral ; `build_corpus.py` masque au passage les noms et adresses des listes
+de membres (`<membre/>`, `<adresse/>`, cf. `anonymiser_membres.py`), si bien que
+l'index n'en contient jamais.
+
 ```bash
+git clone git@github.com:clemsciences/sat-bulletins.git gallica/textes
 cd gallica
 python build_corpus.py                 # tout le corpus (≈ 70 s)
 python build_corpus.py --limite 3      # les trois premiers fascicules

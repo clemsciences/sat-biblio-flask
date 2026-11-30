@@ -13,27 +13,35 @@ This directory handles acquisition and post-correction of OCR texts from the Bul
 python fetch_bulletins.py
 ```
 
-This script pulls ALTO XML from the Gallica API for every issue of the SAT periodical (`ark:/12148/cb34429572f`) and writes one `.txt` file per issue into `textes/`. Files already present are skipped. The script enforces a 10-second delay between requests to avoid rate-limiting.
+This script pulls ALTO XML from the Gallica API for every issue of the SAT periodical (`ark:/12148/cb34429572f`) and writes one `.txt` file per issue into `textes/`.
+
+`textes/` is not part of this repository: it is a clone of the private repository
+`clemsciences/sat-bulletins` (ignored here), which holds the full text, member lists included.
+Texts and their corrections are committed there, never here. Files already present are skipped. The script enforces a 10-second delay between requests to avoid rate-limiting.
 
 Output filename convention: `{year}_{ark_id}.txt` (e.g. `1915_bpt6k6551764f.txt`).
 
 ## Masking members' names and addresses
 
 The member lists printed in the bulletins (general list at the start of a volume, "Liste des
-nouveaux membres admis en …", composition of the bureau) are masked entry by entry: a member's
-name becomes `<membre/>` and their address `<adresse/>`. Section titles, functions (président,
-trésorier…), institutions and association names are kept. Names and addresses elsewhere
-(minutes, articles) are not touched.
+nouveaux membres admis en …", composition of the bureau) must never be shown or shared (see
+`RIGHTS.md`). The private corpus keeps them in full; `build_corpus.py` masks them entry by entry
+when it builds the search index (`anonymiser_membres.masquer_pages`): a member's name becomes
+`<membre/>` and their address `<adresse/>`. Section titles, functions (président, trésorier…),
+institutions and association names are kept. Names and addresses elsewhere (minutes, articles)
+are not touched. A list is detected from its title or from the shape of its pages (address
+density and "NAME (First name)," entries), up to the "Sociétés correspondantes" section, which
+is left intact.
+
+Anything else derived from the texts and made public must go through the same masking:
 
 ```bash
-python anonymiser_membres.py           # textes/, textes/fixes/ and the correction docs/scripts
-python anonymiser_membres.py --essai   # dry run, prints a summary
+python anonymiser_membres.py --essai FILE…   # dry run on copies, prints a summary
+python anonymiser_membres.py FILE…           # masks the given files in place (idempotent)
 ```
 
-**Run it after fetching or correcting any text, before committing**: the corpus must never be
-committed with members' names and addresses (see `RIGHTS.md`). The script is idempotent. A list
-is detected from its title or from the shape of its pages (address density and "NAME (First
-name)," entries), up to the "Sociétés correspondantes" section, which is left intact.
+Never mask the files of the private corpus itself, and never quote a member list entry in this
+repository (code, docs, commits, issues).
 
 Known limit: new members presented during a session ("Présentations… comme membres
 correspondants : M. X, address…") are part of the minutes and are not masked.
@@ -82,7 +90,7 @@ Since 21 November 2026, the BnF (orally) and the SAT, as publisher, agree that d
 
 - the BnF agreement still has to be obtained in writing, and the SAT decision recorded;
 - authors' rights: without a transfer of rights to the SAT, texts by authors who died less than 70 years ago may only be quoted briefly, with the author's name and the reference;
-- personal data: member lists and members' addresses printed in the bulletins are never shown or shared — strip them from anything made public, including `textes/` if it is ever pushed to a public repository.
+- personal data: member lists and members' addresses printed in the bulletins are never shown or shared — the corpus lives in a private repository and is masked when indexed; strip them from anything else made public.
 
 See `RIGHTS.md` for the full legal analysis and its 21 November 2026 update.
 
