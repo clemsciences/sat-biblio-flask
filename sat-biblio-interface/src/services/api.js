@@ -488,3 +488,29 @@ export function sendSatSubscription(formData) {
   return api.post('/send-sat/', formData);
 }
 // endregion
+
+// region fonds privés (consultation réservée aux utilisateurs connectés)
+function authHeaders(token) {
+  return { headers: { Authorization: `Bearer ${token}` } };
+}
+
+export function retrieveFondsPrives(params, token) {
+  return api.get("/fonds-prives/", { params, ...authHeaders(token) });
+}
+
+export function retrieveFondsPrive(id, token) {
+  return api.get(`/fonds-prives/${id}/`, authHeaders(token));
+}
+
+export function retrieveArbreFondsPrive(id, token) {
+  return api.get(`/fonds-prives/${id}/arbre/`, authHeaders(token));
+}
+
+export function retrieveElementFondsPrive(id, token) {
+  return api.get(`/elements-fonds-prive/${id}/`, authHeaders(token));
+}
+
+export function searchElementsFondsPrive(params, token) {
+  return api.get("/elements-fonds-prive/", { params, ...authHeaders(token) });
+}
+// endregion
