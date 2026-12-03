@@ -691,3 +691,25 @@ export function deleteRechercheEnregistree(id, token) {
   return api.delete(`/recherches-enregistrees/${id}/`, authHeaders(token));
 }
 // endregion
+
+// region fonds privés (consultation réservée aux utilisateurs connectés)
+export function retrieveFondsPrives(params, token) {
+  return api.get("/fonds-prives/", { params, ...authHeaders(token) });
+}
+
+export function retrieveFondsPrive(id, token) {
+  return api.get(`/fonds-prives/${id}/`, authHeaders(token));
+}
+
+export function retrieveArbreFondsPrive(id, token) {
+  return api.get(`/fonds-prives/${id}/arbre/`, authHeaders(token));
+}
+
+export function retrieveElementFondsPrive(id, token) {
+  return api.get(`/elements-fonds-prive/${id}/`, authHeaders(token));
+}
+
+export function searchElementsFondsPrive(params, token) {
+  return api.get("/elements-fonds-prive/", { params, ...authHeaders(token) });
+}
+// endregion
