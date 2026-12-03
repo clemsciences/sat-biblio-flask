@@ -63,6 +63,8 @@ import MesFavoris from "@/components/espace_personnel/MesFavoris.vue";
 import MesListesFavoris from "@/components/espace_personnel/MesListesFavoris.vue";
 import LireListeFavoris from "@/components/espace_personnel/LireListeFavoris.vue";
 import MesRecherches from "@/components/espace_personnel/MesRecherches.vue";
+import ListeFondsPrives from "@/components/fonds_prives/ListeFondsPrives.vue";
+import LireFondsPrive from "@/components/fonds_prives/LireFondsPrive.vue";
 
 const router = createRouter({
     history: createWebHistory(),
@@ -352,6 +354,20 @@ const router = createRouter({
             name: "mes-recherches",
             path: '/mes-recherches',
             component: MesRecherches,
+            meta: {needAuth: true, reachableFrom: rights.lecteur}
+        },
+        // endregion
+        // region fonds privés : réservés aux utilisateurs connectés
+        {
+            name: "liste-fonds-prives",
+            path: '/fonds-prives',
+            component: ListeFondsPrives,
+            meta: {needAuth: true, reachableFrom: rights.lecteur}
+        },
+        {
+            name: "lire-fonds-prive",
+            path: '/fonds-prives/:id',
+            component: LireFondsPrive,
             meta: {needAuth: true, reachableFrom: rights.lecteur}
         },
         // endregion
