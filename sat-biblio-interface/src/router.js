@@ -54,6 +54,8 @@ import LireEnregistrementComplet from "./components/enregistrement_complet/LireE
 import ListeEnregistrementComplet from "./components/enregistrement_complet/ListeEnregistrementComplet.vue";
 import SatSubscription from "@/components/societaire/SatSubscription.vue";
 import MergeAuthors from "@/components/admin/MergeAuthors.vue";
+import ListeFondsPrives from "@/components/fonds_prives/ListeFondsPrives.vue";
+import LireFondsPrive from "@/components/fonds_prives/LireFondsPrive.vue";
 
 const router = createRouter({
     history: createWebHistory(),
@@ -288,6 +290,20 @@ const router = createRouter({
             component: LireEnregistrementComplet,
             meta: {needAuth: false, reachableFrom: rights.lecteur}
         },
+        // region fonds privés : réservés aux utilisateurs connectés
+        {
+            name: "liste-fonds-prives",
+            path: '/fonds-prives',
+            component: ListeFondsPrives,
+            meta: {needAuth: true, reachableFrom: rights.lecteur}
+        },
+        {
+            name: "lire-fonds-prive",
+            path: '/fonds-prives/:id',
+            component: LireFondsPrive,
+            meta: {needAuth: true, reachableFrom: rights.lecteur}
+        },
+        // endregion
         {
             name: "statistiques",
             path: '/statistiques',
