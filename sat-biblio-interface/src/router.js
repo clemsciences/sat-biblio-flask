@@ -57,6 +57,7 @@ import MergeAuthors from "@/components/admin/MergeAuthors.vue";
 import MergePublishers from "@/components/admin/MergePublishers.vue";
 import ListeFondsPrives from "@/components/fonds_prives/ListeFondsPrives.vue";
 import LireFondsPrive from "@/components/fonds_prives/LireFondsPrive.vue";
+import ImportFondsPrives from "@/components/fonds_prives/ImportFondsPrives.vue";
 
 const router = createRouter({
     history: createWebHistory(),
@@ -297,6 +298,12 @@ const router = createRouter({
             path: '/fonds-prives',
             component: ListeFondsPrives,
             meta: {needAuth: true, reachableFrom: rights.lecteur}
+        },
+        {
+            name: "import-fonds-prives",
+            path: '/fonds-prives/importer',
+            component: ImportFondsPrives,
+            meta: {needAuth: true, reachableFrom: rights.gestionnaire}
         },
         {
             name: "lire-fonds-prive",

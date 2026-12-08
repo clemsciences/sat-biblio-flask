@@ -98,6 +98,7 @@ declare module 'vue' {
     IBiInfoCircle: typeof import('~icons/bi/info-circle')['default']
     ImageManager: typeof import('./src/components/images/ImageManager.vue')['default']
     ImportExport: typeof import('./src/components/import_export/ImportExport.vue')['default']
+    ImportFondsPrives: typeof import('./src/components/fonds_prives/ImportFondsPrives.vue')['default']
     ImportItemCreation: typeof import('./src/components/import/ImportItemCreation.vue')['default']
     ImportItemForm: typeof import('./src/components/import/ImportItemForm.vue')['default']
     ImportItemView: typeof import('./src/components/import/ImportItemView.vue')['default']

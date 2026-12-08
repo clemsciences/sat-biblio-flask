@@ -530,3 +530,20 @@ export function searchElementsFondsPrive(params, token) {
   return api.get("/elements-fonds-prive/", { params, ...authHeaders(token) });
 }
 // endregion
+
+// region import des fonds privés (gestionnaires)
+export function importFondsPrives(formData, token) {
+  // Sans cet en-tête, l'instance (en JSON par défaut) convertirait le FormData en JSON.
+  return api.post("/fonds-prives/import/", formData, {
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "multipart/form-data" }
+  });
+}
+
+export function retrieveImportsFondsPrives(token) {
+  return api.get("/fonds-prives/imports/", authHeaders(token));
+}
+
+export function annulerImportFondsPrives(id, token) {
+  return api.delete(`/fonds-prives/imports/${id}/`, authHeaders(token));
+}
+// endregion
