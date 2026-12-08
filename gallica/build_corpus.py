@@ -31,7 +31,8 @@ from indexation.entites import Gazetteer, PERSONNE, LIEU, SUJET
 from indexation.metadonnees import lire_metadonnees
 from indexation.pages import lire_fascicule
 from indexation.periodes import analyser
-from indexation.vues import ancres_depuis_evaluations, ancres_depuis_pagination, interpoler
+from indexation.vues import (ancres_confirmees, ancres_depuis_evaluations, ancres_depuis_pagination, fusionner,
+                              interpoler)
 from anonymiser_membres import masquer_pages
 
 RACINE = os.path.dirname(os.path.abspath(__file__))
@@ -50,13 +51,15 @@ def documents_du_fascicule(chemin: str, gazetteer: Gazetteer, textes: str = TEXT
     pages = lire_fascicule(chemin, transformer=masquer_pages)
     fascicule = lire_metadonnees(chemin, [p.texte for p in pages[:3]])
 
-    ancres = ancres_depuis_pagination(
+    # Vues confirmées par les éditeurs d'abord, puis pagination Gallica, à défaut évaluations.
+    autres = ancres_depuis_pagination(
         os.path.join(textes, "pagination", f"{fascicule.ark}.json"),
         [p.numero_imprime for p in pages])
-    if not ancres:
-        ancres = ancres_depuis_evaluations(
+    if not autres:
+        autres = ancres_depuis_evaluations(
             os.path.join(textes, "tests", f"{base}-evaluation.md"),
             [p.texte for p in pages])
+    ancres = fusionner(ancres_confirmees(os.path.join(textes, "vues", f"{base}.json")), autres)
     vues = interpoler(ancres, len(pages))
 
     documents = []
