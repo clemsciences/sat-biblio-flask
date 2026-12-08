@@ -1,6 +1,9 @@
 <template>
   <BContainer>
     <AppTitle title="Fonds privés" info="" id="id-liste-fonds-prives"/>
+    <div v-if="$store.getters.canManage" class="text-end">
+      <BButton size="sm" variant="outline-primary" :to="{name: 'import-fonds-prives'}">Importer des fonds</BButton>
+    </div>
     <p>
       Archives données à la Société archéologique de Touraine par des chercheurs.
       Chaque fonds est classé en sous-fonds, dossiers et pièces.
@@ -68,12 +71,12 @@ import AppTitle from "@/components/visuel/AppTitle.vue";
 import {retrieveFondsPrives, searchElementsFondsPrive} from "@/services/api";
 import {libelleElement} from "@/components/fonds_prives/libelles";
 import {
-  BAlert, BCol, BContainer, BFormCheckbox, BFormInput, BPagination, BRow, BTable
+  BAlert, BButton, BCol, BContainer, BFormCheckbox, BFormInput, BPagination, BRow, BTable
 } from "bootstrap-vue-next";
 
 export default {
   name: "ListeFondsPrives",
-  components: {AppTitle, BAlert, BCol, BContainer, BFormCheckbox, BFormInput, BPagination, BRow, BTable},
+  components: {AppTitle, BAlert, BButton, BCol, BContainer, BFormCheckbox, BFormInput, BPagination, BRow, BTable},
   data() {
     return {
       recherche: this.$route.query.q || "",
