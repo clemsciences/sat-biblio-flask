@@ -66,14 +66,17 @@ def element_complet(element: ElementFondsPriveDB) -> dict:
     return complet
 
 
-def arbre(fonds: FondsPriveDB, elements: list) -> list:
+def arbre(fonds: FondsPriveDB, elements: list, n_notes: dict = None) -> list:
     """
     Construit l'arbre d'un fonds à partir de la liste plate de ses éléments, en
-    une seule passe (pas une requête par nœud). Chaque nœud porte ses `enfants`.
+    une seule passe (pas une requête par nœud). Chaque nœud porte ses `enfants`
+    et son nombre de notes (`n_notes`, d'après le dictionnaire id -> nombre).
     """
+    n_notes = n_notes or {}
     noeuds = {e.id: element_noeud(e, cote="") for e in elements}
     for n in noeuds.values():
         n["enfants"] = []
+        n["n_notes"] = n_notes.get(n["id"], 0)
     racines = []
     for e in sorted(elements, key=lambda x: (x.ordre, x.id)):
         noeud = noeuds[e.id]

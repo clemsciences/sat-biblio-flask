@@ -35,3 +35,53 @@ describe("NoeudArbre", () => {
     expect(wrapper.emitted("choisir")[0]).toEqual([1]);
   });
 });
+
+describe("NoeudArbre : notes et modification sur place", () => {
+  const feuille = () => ({ ...noeud(7, "03", "Ancien"), n_notes: 2 });
+  const attendre = () => new Promise((r) => setTimeout(r));
+
+  it("affiche le nombre de notes et émet commenter", async () => {
+    const wrapper = mount(NoeudArbre, { props: { noeud: feuille(), ouverts: new Set() } });
+    expect(wrapper.find(".n-notes").text()).toBe("2");
+    await wrapper.find("button.a-des-notes").trigger("click");
+    expect(wrapper.emitted("commenter")[0]).toEqual([7]);
+  });
+
+  it("n'offre pas la modification sans fonction renommer", () => {
+    const wrapper = mount(NoeudArbre, { props: { noeud: feuille(), ouverts: new Set() } });
+    expect(wrapper.find('button[title="Modifier l\'intitulé"]').exists()).toBe(false);
+  });
+
+  it("enregistre le nouvel intitulé puis referme le champ", async () => {
+    const appels = [];
+    const renommer = (id, intitule) => { appels.push([id, intitule]); return Promise.resolve(); };
+    const wrapper = mount(NoeudArbre, { props: { noeud: feuille(), ouverts: new Set(), renommer } });
+    await wrapper.find('button[title="Modifier l\'intitulé"]').trigger("click");
+    await wrapper.find("input").setValue("  Nouveau  ");
+    await wrapper.find("form").trigger("submit");
+    await attendre();
+    expect(appels).toEqual([[7, "Nouveau"]]);
+    expect(wrapper.find("input").exists()).toBe(false);
+  });
+
+  it("garde le champ ouvert et affiche l'erreur si l'enregistrement échoue", async () => {
+    const renommer = () => Promise.reject({ response: { data: { message: "Accès interdit." } } });
+    const wrapper = mount(NoeudArbre, { props: { noeud: feuille(), ouverts: new Set(), renommer } });
+    await wrapper.find('button[title="Modifier l\'intitulé"]').trigger("click");
+    await wrapper.find("input").setValue("Autre");
+    await wrapper.find("form").trigger("submit");
+    await attendre();
+    expect(wrapper.find("input").exists()).toBe(true);
+    expect(wrapper.text()).toContain("Accès interdit.");
+  });
+
+  it("Échap annule sans appeler renommer", async () => {
+    let appele = false;
+    const renommer = () => { appele = true; return Promise.resolve(); };
+    const wrapper = mount(NoeudArbre, { props: { noeud: feuille(), ouverts: new Set(), renommer } });
+    await wrapper.find('button[title="Modifier l\'intitulé"]').trigger("click");
+    await wrapper.find("input").trigger("keydown", { key: "Escape" });
+    expect(wrapper.find("input").exists()).toBe(false);
+    expect(appele).toBe(false);
+  });
+});

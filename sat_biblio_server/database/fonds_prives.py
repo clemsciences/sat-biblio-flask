@@ -71,6 +71,11 @@ class FondsPriveDB(db.Model):
         return f"{self.code} {self.donateur}"
 
 
+# Champs modifiables depuis l'interface, avec leur longueur maximale (None : texte libre).
+CHAMPS_MODIFIABLES_FONDS = {"donateur": 300, "notice": None, "date_entree": 50, "conditions_acces": None}
+CHAMPS_MODIFIABLES_ELEMENT = {"intitule": 500, "description": None}
+
+
 class ElementFondsPriveDB(db.Model):
     """Un sous-fonds, un dossier ou une pièce d'un fonds privé."""
     __tablename__ = "ElementFondsPrive"
@@ -140,3 +145,26 @@ class RevisionDB(db.Model):
 
     def __repr__(self):
         return f"{self.table_name}({self.object_id}) v{self.version} {self.action}"
+
+
+class NoteFondsPriveDB(db.Model):
+    """
+    Un commentaire d'un utilisateur connecté sur un fonds ou sur l'un de ses éléments.
+
+    Pas de modération : une note est visible par tous les utilisateurs connectés.
+    `id_element` vide = note sur le fonds lui-même. `id_fonds` est toujours rempli,
+    pour retrouver (et supprimer) d'un coup toutes les notes d'un fonds.
+    """
+    __tablename__ = "NoteFondsPrive"
+    __table_args__ = {'sqlite_autoincrement': True}
+    id = db.Column(db.Integer, primary_key=True, autoincrement=True)
+    id_fonds = db.Column(db.Integer, db.ForeignKey("FondsPrive.id"), nullable=False, index=True)
+    id_element = db.Column(db.Integer, db.ForeignKey("ElementFondsPrive.id"), nullable=True, index=True)
+    id_user = db.Column(db.Integer, db.ForeignKey("User.id"), nullable=True)
+    user = db.relationship("UserDB")
+    texte = db.Column(db.Text, nullable=False)
+    date_creation = db.Column(db.DateTime, default=datetime.datetime.utcnow, nullable=False)
+    date_derniere_modification = db.Column(db.DateTime, nullable=True)
+
+    def __repr__(self):
+        return f"Note({self.id}) sur {self.id_element or 'fonds ' + str(self.id_fonds)}"
