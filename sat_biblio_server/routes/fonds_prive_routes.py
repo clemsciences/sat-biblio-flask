@@ -1,5 +1,5 @@
 """
-Fonds privés : consultation (lecture seule pour l'instant).
+Fonds privés : consultation. Modification et notes : voir fonds_prive_edition_routes.
 
 Toutes les routes exigent une connexion, y compris en lecture : la consultation
 des fonds privés est réservée aux utilisateurs connectés.
@@ -16,7 +16,7 @@ from sqlalchemy import func, or_
 from sat_biblio_server import sat_biblio
 from sat_biblio_server.data.fonds_prives import fonds_resume, fonds_complet, element_noeud, \
     element_complet, arbre
-from sat_biblio_server.database import db, FondsPriveDB, ElementFondsPriveDB
+from sat_biblio_server.database import db, FondsPriveDB, ElementFondsPriveDB, NoteFondsPriveDB
 from sat_biblio_server.routes import validation_connexion_et_retour_defaut
 from sat_biblio_server.routes.utils import get_pagination
 from sat_biblio_server.utils import json_result
@@ -90,7 +90,12 @@ def arbre_fonds_prive(id_):
                                       ElementFondsPriveDB.niveau, ElementFondsPriveDB.code,
                                       ElementFondsPriveDB.intitule, ElementFondsPriveDB.ordre))
                 .filter_by(id_fonds=id_).all())
-    return json_result(True, fonds=fonds_resume(fonds, len(elements)), arbre=arbre(fonds, elements)), 200
+    # Nombre de notes par élément, pour les signaler dans l'arbre (une seule requête).
+    n_notes = dict(db.session.query(NoteFondsPriveDB.id_element, func.count(NoteFondsPriveDB.id))
+                   .filter(NoteFondsPriveDB.id_fonds == id_, NoteFondsPriveDB.id_element.isnot(None))
+                   .group_by(NoteFondsPriveDB.id_element).all())
+    return json_result(True, fonds=fonds_resume(fonds, len(elements)),
+                       arbre=arbre(fonds, elements, n_notes)), 200
 
 
 @sat_biblio.route("/elements-fonds-prive/<int:id_>/", methods=["GET"])

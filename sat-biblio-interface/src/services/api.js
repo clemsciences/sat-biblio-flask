@@ -529,6 +529,36 @@ export function retrieveElementFondsPrive(id, token) {
 export function searchElementsFondsPrive(params, token) {
   return api.get("/elements-fonds-prive/", { params, ...authHeaders(token) });
 }
+
+// Modification du contenu (éditeurs et au-delà)
+export function updateFondsPrive(id, champs, token) {
+  return api.put(`/fonds-prives/${id}/`, champs, authHeaders(token));
+}
+
+export function updateElementFondsPrive(id, champs, token) {
+  return api.put(`/elements-fonds-prive/${id}/`, champs, authHeaders(token));
+}
+
+// Notes : `cible` vaut {element: id} ou {fonds: id}
+function urlNotes(cible) {
+  return cible.element ? `/elements-fonds-prive/${cible.element}/notes/` : `/fonds-prives/${cible.fonds}/notes/`;
+}
+
+export function retrieveNotesFondsPrive(cible, token) {
+  return api.get(urlNotes(cible), authHeaders(token));
+}
+
+export function addNoteFondsPrive(cible, texte, token) {
+  return api.post(urlNotes(cible), { texte }, authHeaders(token));
+}
+
+export function updateNoteFondsPrive(id, texte, token) {
+  return api.put(`/notes-fonds-prive/${id}/`, { texte }, authHeaders(token));
+}
+
+export function deleteNoteFondsPrive(id, token) {
+  return api.delete(`/notes-fonds-prive/${id}/`, authHeaders(token));
+}
 // endregion
 
 // region import des fonds privés (gestionnaires)

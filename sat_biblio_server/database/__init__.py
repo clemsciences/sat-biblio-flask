@@ -9,4 +9,5 @@ from .books_2023 import Author2023DB, EmpruntLivre2023DB, Enregistrement2023DB, 
 from .users import UserDB
 from .imports import ImportDB, ImportedItemsDB
 from .events import LogEventDB, EventEnum
-from .fonds_prives import FondsPriveDB, ElementFondsPriveDB, RevisionDB, NiveauElementFondsPrive
+from .fonds_prives import FondsPriveDB, ElementFondsPriveDB, RevisionDB, NiveauElementFondsPrive, \
+    NoteFondsPriveDB
