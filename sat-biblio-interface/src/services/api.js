@@ -504,3 +504,76 @@ export function sendSatSubscription(formData) {
   return api.post('/send-sat/', formData);
 }
 // endregion
+
+// region fonds privés (consultation réservée aux utilisateurs connectés)
+function authHeaders(token) {
+  return { headers: { Authorization: `Bearer ${token}` } };
+}
+
+export function retrieveFondsPrives(params, token) {
+  return api.get("/fonds-prives/", { params, ...authHeaders(token) });
+}
+
+export function retrieveFondsPrive(id, token) {
+  return api.get(`/fonds-prives/${id}/`, authHeaders(token));
+}
+
+export function retrieveArbreFondsPrive(id, token) {
+  return api.get(`/fonds-prives/${id}/arbre/`, authHeaders(token));
+}
+
+export function retrieveElementFondsPrive(id, token) {
+  return api.get(`/elements-fonds-prive/${id}/`, authHeaders(token));
+}
+
+export function searchElementsFondsPrive(params, token) {
+  return api.get("/elements-fonds-prive/", { params, ...authHeaders(token) });
+}
+
+// Modification du contenu (éditeurs et au-delà)
+export function updateFondsPrive(id, champs, token) {
+  return api.put(`/fonds-prives/${id}/`, champs, authHeaders(token));
+}
+
+export function updateElementFondsPrive(id, champs, token) {
+  return api.put(`/elements-fonds-prive/${id}/`, champs, authHeaders(token));
+}
+
+// Notes : `cible` vaut {element: id} ou {fonds: id}
+function urlNotes(cible) {
+  return cible.element ? `/elements-fonds-prive/${cible.element}/notes/` : `/fonds-prives/${cible.fonds}/notes/`;
+}
+
+export function retrieveNotesFondsPrive(cible, token) {
+  return api.get(urlNotes(cible), authHeaders(token));
+}
+
+export function addNoteFondsPrive(cible, texte, token) {
+  return api.post(urlNotes(cible), { texte }, authHeaders(token));
+}
+
+export function updateNoteFondsPrive(id, texte, token) {
+  return api.put(`/notes-fonds-prive/${id}/`, { texte }, authHeaders(token));
+}
+
+export function deleteNoteFondsPrive(id, token) {
+  return api.delete(`/notes-fonds-prive/${id}/`, authHeaders(token));
+}
+// endregion
+
+// region import des fonds privés (gestionnaires)
+export function importFondsPrives(formData, token) {
+  // Sans cet en-tête, l'instance (en JSON par défaut) convertirait le FormData en JSON.
+  return api.post("/fonds-prives/import/", formData, {
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "multipart/form-data" }
+  });
+}
+
+export function retrieveImportsFondsPrives(token) {
+  return api.get("/fonds-prives/imports/", authHeaders(token));
+}
+
+export function annulerImportFondsPrives(id, token) {
+  return api.delete(`/fonds-prives/imports/${id}/`, authHeaders(token));
+}
+// endregion
