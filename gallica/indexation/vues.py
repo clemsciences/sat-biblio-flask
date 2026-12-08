@@ -5,9 +5,13 @@ vue Gallica.
 ``fetch_bulletins.py`` n'a conservé que les vues contenant du texte : l'ordre
 d'une page dans le fichier dérive donc de son numéro de vue, et l'écart croît le
 long du volume (vérifié sur 1883 : ~1 vue d'écart à l'ordre 44, ~9 à l'ordre
-334). Sans nouvelle interrogation de Gallica, deux sources d'ancres sont
+334). Sans nouvelle interrogation de Gallica, trois sources d'ancres sont
 exploitables :
 
+0. ``textes/vues/{base}.json`` — vues confirmées par les éditeurs dans le
+   lecteur du dépôt ``sat-bulletins`` (« C'est l'image de cette page »), au
+   format ``{"ancres": {"ordre": vue, …}}``. Elles sont certaines et priment
+   sur les deux autres sources.
 1. ``textes/tests/{base}-evaluation.md`` — chaque document d'évaluation tire
    trois vues au hasard et porte, lorsqu'un bénévole l'a remplie, la
    transcription humaine de la vue. Le rapprochement de cette transcription avec
@@ -111,6 +115,38 @@ def ancres_depuis_pagination(chemin_json: str, numeros_imprimes: list[int | None
     return sorted(set(ancres))
 
 
+def ancres_confirmees(chemin_json: str) -> list[tuple[int, int]]:
+    """Couples (ordre, vue) confirmés par un éditeur dans le lecteur des bulletins."""
+    if not os.path.exists(chemin_json):
+        return []
+    with open(chemin_json, encoding="utf-8") as f:
+        donnees = json.load(f)
+    ancres = []
+    for ordre, vue in (donnees.get("ancres") or {}).items():
+        try:
+            ancres.append((int(ordre), int(vue)))
+        except (TypeError, ValueError):
+            continue
+    return _monotones(ancres)
+
+
+def fusionner(sures: list[tuple[int, int]], autres: list[tuple[int, int]]) -> list[tuple[int, int]]:
+    """
+    Ancres sûres complétées par celles d'une autre source, quand elles s'y accordent.
+
+    Une ancre de l'autre source est écartée si elle porte sur une page déjà
+    ancrée ou si elle casse la monotonie avec les ancres retenues.
+    """
+    retenues = dict(sures)
+    for ordre, vue in sorted(autres):
+        if ordre in retenues:
+            continue
+        candidat = sorted({**retenues, ordre: vue}.items())
+        if len(_monotones(candidat)) == len(candidat):
+            retenues[ordre] = vue
+    return sorted(retenues.items())
+
+
 def interpoler(ancres: list[tuple[int, int]], nb_pages: int) -> list[tuple[int | None, bool]]:
     """
     Vue estimée pour chaque page, sous la forme (vue, exacte).
@@ -126,7 +162,7 @@ def interpoler(ancres: list[tuple[int, int]], nb_pages: int) -> list[tuple[int |
         if o2 == o1:
             continue
         pente = (v2 - v1) / (o2 - o1)
-        for ordre in range(o1, o2 + 1):
+        for ordre in range(max(o1, 1), min(o2, nb_pages) + 1):
             resultat[ordre - 1] = (round(v1 + pente * (ordre - o1)), False)
     for ordre, vue in exactes.items():
         if 1 <= ordre <= nb_pages:
