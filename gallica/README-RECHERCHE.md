@@ -105,8 +105,10 @@ Côté interface : `/bulletins/recherche` et `/bulletins/:ark/page/:ordre`
 dérive donc du numéro de vue Gallica, et l'écart croît le long du volume (sur
 1883 : 1 vue d'écart à l'ordre 44, 9 à l'ordre 325).
 
-Les seules ancres disponibles hors ligne sont les transcriptions humaines des
-documents `textes/tests/*-evaluation.md` : entre deux ancres la vue est
+Les ancres disponibles hors ligne sont les vues confirmées par les éditeurs dans
+le lecteur des bulletins (`textes/vues/{base}.json`, prioritaires) et les
+transcriptions humaines des documents `textes/tests/*-evaluation.md` : entre
+deux ancres la vue est
 interpolée, ailleurs elle reste inconnue et l'interface propose alors le lien du
 fascicule en le signalant, plutôt qu'un lien de vue faux.
 
