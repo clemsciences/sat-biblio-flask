@@ -329,15 +329,18 @@ def ecrire(fonds_lus, id_import):
 
 def annuler(id_import):
     """Supprime tout ce qu'un import a créé. Renvoie (nombre de fonds, nombre d'éléments)."""
-    from sat_biblio_server.database import db, FondsPriveDB, ElementFondsPriveDB, ImportDB
+    from sat_biblio_server.database import db, FondsPriveDB, ElementFondsPriveDB, ImportDB, NoteFondsPriveDB
 
     origine = f"import:{id_import}"
     ids_fonds = [i for (i,) in db.session.query(FondsPriveDB.id).filter_by(origin=origine).all()]
     # Les éléments ajoutés depuis à la main dans un fonds importé partent avec lui.
-    n_elements = (ElementFondsPriveDB.query
-                  .filter(db.or_(ElementFondsPriveDB.origin == origine,
-                                 ElementFondsPriveDB.id_fonds.in_(ids_fonds)))
-                  .delete(synchronize_session=False))
+    filtre_elements = db.or_(ElementFondsPriveDB.origin == origine, ElementFondsPriveDB.id_fonds.in_(ids_fonds))
+    # Les notes des utilisateurs aussi : suppression en masse, donc sans cascade de l'ORM.
+    ids_elements = db.session.query(ElementFondsPriveDB.id).filter(filtre_elements)
+    (NoteFondsPriveDB.query
+     .filter(db.or_(NoteFondsPriveDB.id_fonds.in_(ids_fonds), NoteFondsPriveDB.id_element.in_(ids_elements)))
+     .delete(synchronize_session=False))
+    n_elements = ElementFondsPriveDB.query.filter(filtre_elements).delete(synchronize_session=False)
     n_fonds = FondsPriveDB.query.filter_by(origin=origine).delete(synchronize_session=False)
     import_db = db.session.get(ImportDB, id_import)
     if import_db:

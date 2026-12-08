@@ -45,7 +45,8 @@
                 </li>
                 <NoeudArbre v-for="noeud in arbre" :key="noeud.id" :noeud="noeud"
                             :selection="selection" :ouverts="ouverts"
-                            @basculer="basculer" @choisir="choisir"/>
+                            :renommer="peutEditer ? renommerElement : null"
+                            @basculer="basculer" @choisir="choisir" @commenter="commenter"/>
               </ul>
               <p v-if="!enRecherche && arbre.length === 0 && !chargementArbre" class="text-muted small">
                 Ce fonds n'a pas encore d'élément.
@@ -58,8 +59,40 @@
         <BCol lg="7">
           <div class="panneau">
             <!-- Présentation du fonds -->
-            <template v-if="selection === null">
-              <h3 class="h5">Présentation du fonds</h3>
+            <template v-if="selection === null && edition === 'fonds'">
+              <h3 class="h5">Modifier la présentation du fonds</h3>
+              <BForm @submit.prevent="enregistrerFonds">
+                <BFormGroup label="Donateur" label-for="fp-donateur" class="mb-2">
+                  <BFormInput id="fp-donateur" v-model="formulaire.donateur" maxlength="300"/>
+                </BFormGroup>
+                <BFormGroup label="Entrée" label-for="fp-entree" class="mb-2">
+                  <BFormInput id="fp-entree" v-model="formulaire.date_entree" maxlength="50"/>
+                </BFormGroup>
+                <BFormGroup label="Notice" label-for="fp-notice" class="mb-2">
+                  <BFormTextarea id="fp-notice" v-model="formulaire.notice" rows="6" max-rows="20"/>
+                </BFormGroup>
+                <BFormGroup label="Conditions d'accès" label-for="fp-acces" class="mb-2">
+                  <BFormTextarea id="fp-acces" v-model="formulaire.conditions_acces" rows="2" max-rows="10"/>
+                </BFormGroup>
+                <BAlert v-if="erreurEdition" :model-value="true" variant="danger" class="py-2 small">
+                  {{ erreurEdition }}
+                </BAlert>
+                <div class="d-flex gap-2">
+                  <BButton type="submit" variant="primary" size="sm" :disabled="enregistrement">Enregistrer</BButton>
+                  <BButton variant="outline-secondary" size="sm" :disabled="enregistrement" @click="fermerEdition">
+                    Annuler
+                  </BButton>
+                </div>
+              </BForm>
+            </template>
+            <template v-else-if="selection === null">
+              <div class="d-flex align-items-baseline">
+                <h3 class="h5">Présentation du fonds</h3>
+                <BButton v-if="peutEditer" size="sm" variant="outline-secondary" class="ms-auto"
+                         @click="editerFonds">
+                  <IBiPencil/> Modifier
+                </BButton>
+              </div>
               <dl class="row mb-0">
                 <dt class="col-sm-4">Cote</dt>
                 <dd class="col-sm-8">{{ fonds.code }}</dd>
@@ -94,8 +127,34 @@
                 <BBadge variant="secondary">{{ element.niveau_libelle }}</BBadge>
                 <span class="ms-2 text-muted">Cote <strong class="text-body">{{ element.cote }}</strong></span>
               </p>
-              <h3 class="h5" :class="{'fst-italic text-muted': !aUnIntitule(element)}">{{ libelle(element) }}</h3>
-              <p v-if="element.description" class="texte">{{ element.description }}</p>
+              <BForm v-if="edition === 'element'" @submit.prevent="enregistrerElement" class="mb-3">
+                <BFormGroup label="Intitulé" label-for="fp-intitule" class="mb-2">
+                  <BFormInput id="fp-intitule" v-model="formulaire.intitule" maxlength="500"
+                              :placeholder="`${element.niveau_libelle} ${element.code}`"/>
+                </BFormGroup>
+                <BFormGroup label="Description" label-for="fp-description" class="mb-2">
+                  <BFormTextarea id="fp-description" v-model="formulaire.description" rows="5" max-rows="20"/>
+                </BFormGroup>
+                <BAlert v-if="erreurEdition" :model-value="true" variant="danger" class="py-2 small">
+                  {{ erreurEdition }}
+                </BAlert>
+                <div class="d-flex gap-2">
+                  <BButton type="submit" variant="primary" size="sm" :disabled="enregistrement">Enregistrer</BButton>
+                  <BButton variant="outline-secondary" size="sm" :disabled="enregistrement" @click="fermerEdition">
+                    Annuler
+                  </BButton>
+                </div>
+              </BForm>
+              <template v-else>
+                <div class="d-flex align-items-baseline gap-2">
+                  <h3 class="h5" :class="{'fst-italic text-muted': !aUnIntitule(element)}">{{ libelle(element) }}</h3>
+                  <BButton v-if="peutEditer" size="sm" variant="outline-secondary" class="ms-auto flex-shrink-0"
+                           @click="editerElement">
+                    <IBiPencil/> Modifier
+                  </BButton>
+                </div>
+                <p v-if="element.description" class="texte">{{ element.description }}</p>
+              </template>
 
               <template v-if="enfants.length > 0">
                 <h4 class="h6 mt-3">Contenu ({{ enfants.length }})</h4>
@@ -108,6 +167,10 @@
               </template>
             </template>
             <p v-else class="text-muted">Chargement…</p>
+
+            <NotesFondsPrive v-if="selection === null || element" ref="notes"
+                             :cible="selection === null ? {fonds: idFonds} : {element: selection}"
+                             @compte="majCompteNotes"/>
           </div>
         </BCol>
       </BRow>
@@ -117,20 +180,23 @@
 
 <script>
 import NoeudArbre from "@/components/fonds_prives/NoeudArbre.vue";
+import NotesFondsPrive from "@/components/fonds_prives/NotesFondsPrive.vue";
+import {canEdit} from "@/services/rights";
 import {aUnIntitule, libelleElement} from "@/components/fonds_prives/libelles";
 import {
-  retrieveArbreFondsPrive, retrieveElementFondsPrive, retrieveFondsPrive, searchElementsFondsPrive
+  retrieveArbreFondsPrive, retrieveElementFondsPrive, retrieveFondsPrive, searchElementsFondsPrive,
+  updateElementFondsPrive, updateFondsPrive
 } from "@/services/api";
 import {
-  BAlert, BBadge, BBreadcrumb, BBreadcrumbItem, BButton, BCol, BContainer, BFormInput, BListGroup,
-  BListGroupItem, BRow
+  BAlert, BBadge, BBreadcrumb, BBreadcrumbItem, BButton, BCol, BContainer, BForm, BFormGroup, BFormInput,
+  BFormTextarea, BListGroup, BListGroupItem, BRow
 } from "bootstrap-vue-next";
 
 export default {
   name: "LireFondsPrive",
   components: {
-    NoeudArbre, BAlert, BBadge, BBreadcrumb, BBreadcrumbItem, BButton, BCol, BContainer, BFormInput,
-    BListGroup, BListGroupItem, BRow
+    NoeudArbre, NotesFondsPrive, BAlert, BBadge, BBreadcrumb, BBreadcrumbItem, BButton, BCol, BContainer, BForm,
+    BFormGroup, BFormInput, BFormTextarea, BListGroup, BListGroupItem, BRow
   },
   data() {
     return {
@@ -145,6 +211,13 @@ export default {
       resultats: [],
       totalResultats: 0,
       erreur: "",
+      // Modification dans la fiche : null, « fonds » ou « element ».
+      edition: null,
+      formulaire: {},
+      enregistrement: false,
+      erreurEdition: "",
+      // Après un clic sur la bulle d'un nœud, on place le curseur dans les notes.
+      notesAOuvrir: false,
     };
   },
   computed: {
@@ -161,6 +234,9 @@ export default {
     enRecherche() {
       return this.recherche.trim().length > 0;
     },
+    peutEditer() {
+      return canEdit(this.$store.getters.getUserRight);
+    },
   },
   watch: {
     idFonds: {
@@ -171,6 +247,7 @@ export default {
     },
     selection: {
       handler() {
+        this.fermerEdition();
         this.chargerElement();
       },
       immediate: true,
@@ -219,6 +296,7 @@ export default {
           // L'élément choisi doit être visible dans l'arbre.
           this.ariane.forEach((a) => this.ouverts.add(a.id));
           this.montrerSelection();
+          this.ouvrirNotesSiDemande();
         })
         .catch((e) => {
           this.element = null;
@@ -239,6 +317,87 @@ export default {
     },
     choisir(id) {
       this.$router.push({query: id === null ? {} : {element: id}});
+    },
+    // Bulle d'un nœud de l'arbre : on ouvre sa fiche, curseur dans les notes.
+    commenter(id) {
+      this.notesAOuvrir = true;
+      if (id === this.selection) {
+        this.ouvrirNotesSiDemande();
+      } else {
+        this.choisir(id);
+      }
+    },
+    ouvrirNotesSiDemande() {
+      if (!this.notesAOuvrir) return;
+      this.notesAOuvrir = false;
+      this.$nextTick(() => this.$refs.notes?.focus());
+    },
+    trouverNoeud(id, noeuds = this.arbre) {
+      for (const n of noeuds) {
+        if (n.id === id) return n;
+        const trouve = this.trouverNoeud(id, n.enfants);
+        if (trouve) return trouve;
+      }
+      return null;
+    },
+    majCompteNotes(n) {
+      const noeud = this.selection === null ? null : this.trouverNoeud(this.selection);
+      if (noeud) noeud.n_notes = n;
+    },
+    // Reporte un élément modifié partout où il est affiché.
+    majElementAffiche(element) {
+      const noeud = this.trouverNoeud(element.id);
+      if (noeud) noeud.intitule = element.intitule;
+      if (this.element?.id === element.id) Object.assign(this.element, element);
+      [...this.ariane, ...this.enfants, ...this.resultats]
+        .filter((e) => e.id === element.id)
+        .forEach((e) => {
+          e.intitule = element.intitule;
+        });
+    },
+    // Modification sur place depuis l'arbre ; la promesse est rendue au nœud.
+    renommerElement(id, intitule) {
+      return updateElementFondsPrive(id, {intitule}, this.token)
+        .then((r) => this.majElementAffiche(r.data.element));
+    },
+    fermerEdition() {
+      this.edition = null;
+      this.erreurEdition = "";
+    },
+    editerFonds() {
+      const {donateur, date_entree, notice, conditions_acces} = this.fonds;
+      this.formulaire = {donateur, date_entree, notice, conditions_acces};
+      this.erreurEdition = "";
+      this.edition = "fonds";
+    },
+    editerElement() {
+      this.formulaire = {intitule: this.element.intitule, description: this.element.description};
+      this.erreurEdition = "";
+      this.edition = "element";
+    },
+    enregistrer(requete, apres) {
+      this.enregistrement = true;
+      this.erreurEdition = "";
+      requete
+        .then((r) => {
+          apres(r.data);
+          this.fermerEdition();
+        })
+        .catch((e) => {
+          this.erreurEdition = e.response?.data?.message || "L'enregistrement a échoué.";
+        })
+        .finally(() => {
+          this.enregistrement = false;
+        });
+    },
+    enregistrerFonds() {
+      this.enregistrer(updateFondsPrive(this.idFonds, this.formulaire, this.token), (d) => {
+        this.fonds = d.fonds;
+      });
+    },
+    enregistrerElement() {
+      this.enregistrer(updateElementFondsPrive(this.element.id, this.formulaire, this.token),
+        (d) => this.majElementAffiche(d.element));
     },
     basculer(id) {
       if (this.ouverts.has(id)) {
