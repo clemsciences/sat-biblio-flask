@@ -504,3 +504,172 @@ export function sendSatSubscription(formData) {
   return api.post('/send-sat/', formData);
 }
 // endregion
+
+// region thématiques, demandes bibliographiques et fichiers joints (contributeurs et au-delà)
+function authHeaders(token) {
+  return { headers: { Authorization: `Bearer ${token}` } };
+}
+
+export function retrieveBenevoles(token) {
+  return api.get("/benevoles/", authHeaders(token));
+}
+
+export function retrieveThematiques(params, token) {
+  return api.get("/thematiques/", { params, ...authHeaders(token) });
+}
+
+export function createThematique(thematique, token) {
+  return api.post("/thematiques/", thematique, authHeaders(token));
+}
+
+export function retrieveThematique(id, token) {
+  return api.get(`/thematiques/${id}/`, authHeaders(token));
+}
+
+export function updateThematique(id, thematique, token) {
+  return api.put(`/thematiques/${id}/`, thematique, authHeaders(token));
+}
+
+export function deleteThematique(id, token) {
+  return api.delete(`/thematiques/${id}/`, authHeaders(token));
+}
+
+export function addEnregistrementThematique(id, idEnregistrement, token) {
+  return api.post(`/thematiques/${id}/enregistrements/`, {id_enregistrement: idEnregistrement}, authHeaders(token));
+}
+
+export function removeEnregistrementThematique(id, idEnregistrement, token) {
+  return api.delete(`/thematiques/${id}/enregistrements/${idEnregistrement}/`, authHeaders(token));
+}
+
+export function retrieveNotesThematique(id, token) {
+  return api.get(`/thematiques/${id}/notes/`, authHeaders(token));
+}
+
+export function addNoteThematique(id, texte, token) {
+  return api.post(`/thematiques/${id}/notes/`, {texte}, authHeaders(token));
+}
+
+export function updateNoteThematique(id, texte, token) {
+  return api.put(`/notes-thematique/${id}/`, {texte}, authHeaders(token));
+}
+
+export function deleteNoteThematique(id, token) {
+  return api.delete(`/notes-thematique/${id}/`, authHeaders(token));
+}
+
+export function retrieveThematiquesEtDemandesEnregistrement(idEnregistrement, token) {
+  return api.get(`/enregistrements/${idEnregistrement}/thematiques-et-demandes/`, authHeaders(token));
+}
+
+export function retrieveDemandesBibliographiques(params, token) {
+  return api.get("/demandes-bibliographiques/", { params, ...authHeaders(token) });
+}
+
+export function createDemandeBibliographique(demande, token) {
+  return api.post("/demandes-bibliographiques/", demande, authHeaders(token));
+}
+
+export function retrieveDemandeBibliographique(id, token) {
+  return api.get(`/demandes-bibliographiques/${id}/`, authHeaders(token));
+}
+
+export function updateDemandeBibliographique(id, demande, token) {
+  return api.put(`/demandes-bibliographiques/${id}/`, demande, authHeaders(token));
+}
+
+export function deleteDemandeBibliographique(id, token) {
+  return api.delete(`/demandes-bibliographiques/${id}/`, authHeaders(token));
+}
+
+export function addEnregistrementDemande(id, idEnregistrement, token) {
+  return api.post(`/demandes-bibliographiques/${id}/enregistrements/`, {id_enregistrement: idEnregistrement},
+      authHeaders(token));
+}
+
+export function removeEnregistrementDemande(id, idEnregistrement, token) {
+  return api.delete(`/demandes-bibliographiques/${id}/enregistrements/${idEnregistrement}/`, authHeaders(token));
+}
+
+export function addThematiqueDemande(id, idThematique, token) {
+  return api.post(`/demandes-bibliographiques/${id}/thematiques/`, {id_thematique: idThematique}, authHeaders(token));
+}
+
+export function removeThematiqueDemande(id, idThematique, token) {
+  return api.delete(`/demandes-bibliographiques/${id}/thematiques/${idThematique}/`, authHeaders(token));
+}
+
+// cible : {note: id} (note de thématique) ou {demande: id}
+export function uploadFichierJoint(cible, fichier, token) {
+  const url = cible.note ? `/notes-thematique/${cible.note}/fichiers/`
+      : `/demandes-bibliographiques/${cible.demande}/fichiers/`;
+  const formData = new FormData();
+  formData.append("fichier", fichier);
+  return api.post(url, formData, {
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "multipart/form-data" }
+  });
+}
+
+// Le contenu est récupéré avec le jeton (un simple lien ne l'enverrait pas).
+export function downloadFichierJoint(id, token) {
+  return api.get(`/fichiers-joints/${id}/`, { responseType: "blob", ...authHeaders(token) });
+}
+
+export function deleteFichierJoint(id, token) {
+  return api.delete(`/fichiers-joints/${id}/`, authHeaders(token));
+}
+// endregion
+
+// region espace personnel : favoris et recherches enregistrées (tout utilisateur connecté)
+export function retrieveFavoris(params, token) {
+  return api.get("/favoris/", { params, ...authHeaders(token) });
+}
+
+export function retrieveFavoriEnregistrement(idEnregistrement, token) {
+  return api.get(`/favoris/enregistrement/${idEnregistrement}/`, authHeaders(token));
+}
+
+export function addFavori(favori, token) {
+  return api.post("/favoris/", favori, authHeaders(token));
+}
+
+export function updateFavori(id, favori, token) {
+  return api.put(`/favoris/${id}/`, favori, authHeaders(token));
+}
+
+export function deleteFavori(id, token) {
+  return api.delete(`/favoris/${id}/`, authHeaders(token));
+}
+
+export function retrieveListesFavoris(token) {
+  return api.get("/listes-favoris/", authHeaders(token));
+}
+
+export function createListeFavoris(nom, token) {
+  return api.post("/listes-favoris/", {nom}, authHeaders(token));
+}
+
+export function updateListeFavoris(id, nom, token) {
+  return api.put(`/listes-favoris/${id}/`, {nom}, authHeaders(token));
+}
+
+export function deleteListeFavoris(id, token) {
+  return api.delete(`/listes-favoris/${id}/`, authHeaders(token));
+}
+
+export function retrieveRecherchesEnregistrees(token) {
+  return api.get("/recherches-enregistrees/", authHeaders(token));
+}
+
+export function createRechercheEnregistree(recherche, token) {
+  return api.post("/recherches-enregistrees/", recherche, authHeaders(token));
+}
+
+export function updateRechercheEnregistree(id, nom, token) {
+  return api.put(`/recherches-enregistrees/${id}/`, {nom}, authHeaders(token));
+}
+
+export function deleteRechercheEnregistree(id, token) {
+  return api.delete(`/recherches-enregistrees/${id}/`, authHeaders(token));
+}
+// endregion

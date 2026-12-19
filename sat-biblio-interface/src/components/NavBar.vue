@@ -25,6 +25,10 @@
             <BNavItemDropdown text="Consulter" class="titre-nav-item">
               <BDropdownItem to="/catalogue">Catalogue</BDropdownItem>
               <BDropdownItem to="/statistiques" v-if="connected">Statistiques</BDropdownItem>
+              <BDropdownItem to="/thematiques" v-if="connected && isContributor">Thématiques</BDropdownItem>
+              <BDropdownItem to="/demandes-bibliographiques" v-if="connected && isContributor">
+                Demandes bibliographiques
+              </BDropdownItem>
 <!--              <BDropdownItem to="/cotes">Cotes</BDropdownItem>-->
               <BDropdownItem to="/mots-clefs">Mots clef</BDropdownItem>
               <BDropdownItem to="/enregistrement/liste" v-if="isAdmin">Liste des enregistrements</BDropdownItem>
@@ -78,6 +82,9 @@
               </BTooltip>
             </template>
             <BNavItemDropdown v-if="connected" v-model="profileMenuOpen" text="Mon profil" class="titre-nav-item">
+              <BDropdownItem to="/mes-favoris">Mes favoris</BDropdownItem>
+              <BDropdownItem to="/mes-recherches">Mes recherches</BDropdownItem>
+              <BDropdownDivider/>
               <BDropdownItem to="/utilisateur/reinitialiser-mot-de-passe">
                 Changer <br/> de mot de passe
               </BDropdownItem>

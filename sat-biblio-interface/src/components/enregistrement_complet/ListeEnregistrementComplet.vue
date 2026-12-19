@@ -170,6 +170,23 @@
           <BButton @click="clearSearchFields" v-b-tooltip="'Réinitialise les filtres de recherche.'">
             Réinitialiser
           </BButton>
+          <template v-if="connected">
+            <BButton v-if="!sauvegardeOuverte" class="ms-2" variant="outline-primary"
+                     v-b-tooltip="'Garde ces filtres, la page et le tri dans « Mes recherches ».'"
+                     @click="sauvegardeOuverte = true; messageSauvegarde = ''">
+              Enregistrer cette recherche
+            </BButton>
+            <form v-else class="d-inline-flex gap-1 ms-2 mt-1 mt-md-0" @submit.prevent="enregistrerRecherche">
+              <BFormInput v-model="nomRecherche" size="sm" maxlength="200" placeholder="Nom (facultatif)"
+                          aria-label="Nom de la recherche"/>
+              <BButton type="submit" size="sm" variant="primary">OK</BButton>
+              <BButton size="sm" variant="outline-secondary" @click="sauvegardeOuverte = false">Annuler</BButton>
+            </form>
+            <div v-if="messageSauvegarde" class="small mt-1">
+              {{ messageSauvegarde }}
+              <router-link v-if="!erreurSauvegarde" :to="{name: 'mes-recherches'}">Mes recherches</router-link>
+            </div>
+          </template>
           <template #label>
             <IBiInfoCircle v-b-tooltip="'Réinitialise les filtres de recherche.'"
                     variant="dark"/>
@@ -234,7 +251,9 @@
 </template>
 
 <script>
-import {exportBookRecordsWithReference, getBookRecordsCount, retrieveBookRecordsWithReference} from "@/services/api.js";
+import {
+  createRechercheEnregistree, exportBookRecordsWithReference, getBookRecordsCount, retrieveBookRecordsWithReference
+} from "@/services/api.js";
 import { fr } from 'date-fns/locale';
 import AppTitle from "@/components/visuel/AppTitle.vue";
 import FilterCount from "@/components/visuel/FilterCount.vue";
@@ -263,6 +282,10 @@ export default {
   mixins: [responsiveList],
   data() {
     return {
+      sauvegardeOuverte: false,
+      nomRecherche: "",
+      messageSauvegarde: "",
+      erreurSauvegarde: false,
       isMounted: false,
       currentPage: 1,
       perPage: 50,
@@ -339,6 +362,9 @@ export default {
     isAdmin() {
       return this.$store.getters.isAdmin;
     },
+    connected() {
+      return this.$store.state.connected;
+    },
     filteredFields() {
       if (this.isAdmin) return this.fields;
       return this.fields.filter(f => f.key !== 'date_derniere_modification');
@@ -357,6 +383,21 @@ export default {
   },
 
   methods: {
+    enregistrerRecherche() {
+      // Les paramètres de l'URL décrivent toute la recherche : critères, page et tri.
+      const parametres = this.buildQuery();
+      createRechercheEnregistree({nom: this.nomRecherche.trim(), parametres}, this.$store.state.connectionInfo.token)
+        .then(() => {
+          this.erreurSauvegarde = false;
+          this.messageSauvegarde = "Recherche enregistrée.";
+          this.sauvegardeOuverte = false;
+          this.nomRecherche = "";
+        })
+        .catch((e) => {
+          this.erreurSauvegarde = true;
+          this.messageSauvegarde = e?.response?.data?.message || "La recherche n'a pas pu être enregistrée.";
+        });
+    },
     getFilterParams() {
       const parts = [];
       if (this.coteFilter.length > 0) {
@@ -528,6 +569,15 @@ export default {
     },
 
     reloadWithFilters() {
+      this.$router.replace({ query: this.buildQuery() }).catch(err => {
+        if (err.name !== 'NavigationDuplicated'
+            && !err.message.includes('Avoided redundant navigation')) {
+          throw err;
+        }
+      });
+    },
+    // Paramètres de l'URL décrivant la recherche en cours : critères, page et tri.
+    buildQuery() {
       const query = {};
       if (this.authorFilter) query.author = encodeURIComponent(this.authorFilter);
       if (this.coteFilter)   query.cote   = encodeURIComponent(this.coteFilter);
@@ -575,13 +625,7 @@ export default {
       if (this.currentPage > 1) query.page = this.currentPage;
       query.sortBy   = this.sortBy;
       query.sortDesc = this.sortDesc;
-
-      this.$router.replace({ query }).catch(err => {
-        if (err.name !== 'NavigationDuplicated'
-            && !err.message.includes('Avoided redundant navigation')) {
-          throw err;
-        }
-      });
+      return query;
     },
 
     exportSearchResult() {
