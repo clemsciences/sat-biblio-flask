@@ -18,8 +18,8 @@ from sat_biblio_server.database import db, ReferenceBibliographiqueLivre2023DB, 
     Enregistrement2023DB
 from sat_biblio_server.managers.log_manager import LogEventManager
 from sat_biblio_server.routes.utils import get_current_user_id
-from sat_biblio_server.routes import get_pagination, validation_connexion_et_retour_defaut
-from sat_biblio_server.utils import json_result
+from sat_biblio_server.routes import validation_droit_et_retour_defaut, get_pagination, validation_connexion_et_retour_defaut
+from sat_biblio_server.utils import json_result, UserRight
 
 __author__ = ["Clément Besnier <clem@clementbesnier.fr>", ]
 
@@ -69,6 +69,7 @@ class RecordHelper:
 # region enregistrement
 @sat_biblio.route("/book-records/", methods=["GET", "POST"])
 @validation_connexion_et_retour_defaut("email", ["POST", "PUT"])
+@validation_droit_et_retour_defaut(UserRight.editeur, ["POST", "PUT"])
 def book_records():
     if request.method == "POST":
         data = request.get_json()
@@ -159,6 +160,7 @@ def book_records():
 
 @sat_biblio.route("/book-records/<int:id_>/", methods=["GET", "DELETE", "PUT"])
 @validation_connexion_et_retour_defaut("email", ["DELETE", "PUT"])
+@validation_droit_et_retour_defaut(UserRight.editeur, ["DELETE", "PUT"])
 def book_record(id_):
     if request.method == "GET":
         # TODO valide?
