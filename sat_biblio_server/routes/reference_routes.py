@@ -145,6 +145,8 @@ def book_reference(id_):
             ref_biblio_db.editeur_normalise = (data.get("editeur_normalise") or "").strip()[:200]
             ref_biblio_db.annee = data["annee"]
             ref_biblio_db.nb_page = data["nb_page"]
+            if "description" in data:  # absente : on garde la description enregistrée
+                ref_biblio_db.description = (data["description"] or "")[:500]
 
             db.session.commit()
             LogEventManager(db).add_update_event(ref_biblio_db.id, get_current_user_id(),
