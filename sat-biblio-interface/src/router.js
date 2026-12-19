@@ -211,7 +211,7 @@ const router = createRouter({
             name: "auteur-creer",
             path: '/auteur/creer',
             component: CreationAuteur,
-            meta: {needAuth: true, reachableFrom: rights.contributeur}
+            meta: {needAuth: true, reachableFrom: rights.editeur}
         },
         {
             name: "auteur-lire",
@@ -231,7 +231,7 @@ const router = createRouter({
             name: "reference-livre-creer",
             path: '/reference-livre/creer',
             component: CreationReferenceLivre,
-            meta: {needAuth: true, reachableFrom: rights.contributeur}
+            meta: {needAuth: true, reachableFrom: rights.editeur}
         },
         {
             name: "reference-livre-lire",
@@ -251,7 +251,7 @@ const router = createRouter({
             name: "enregistrement-creer",
             path: '/enregistrement/creer',
             component: EnregistrementView,
-            meta: {needAuth: true, reachableFrom: rights.contributeur}
+            meta: {needAuth: true, reachableFrom: rights.editeur}
         },
         {
             name: "enregistrement-lire",
@@ -281,7 +281,7 @@ const router = createRouter({
             name: "new-catalogue-entry",
             path: '/catalogue/creer',
             component: CreationEnregistrementComplet,
-            meta: {needAuth: true, reachableFrom: rights.contributeur}
+            meta: {needAuth: true, reachableFrom: rights.editeur}
         },
         {
             name: "read-catalogue-entry",

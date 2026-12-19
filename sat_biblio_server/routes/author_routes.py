@@ -31,6 +31,7 @@ from sat_biblio_server.utils import UserRight
 # @sat_biblio.route("/api/auteur/creer", methods=["POST"])
 @sat_biblio.route("/authors/", methods=["POST", "GET"])
 @validation_connexion_et_retour_defaut("email", ["POST"])
+@validation_droit_et_retour_defaut(UserRight.editeur, ["POST"])
 def authors_():
     """
     POST: add an author
@@ -105,6 +106,7 @@ def authors_():
 
 @sat_biblio.route("/authors/<int:id_>/", methods=["GET", "PUT", "DELETE"])
 @validation_connexion_et_retour_defaut("email", ["DELETE", "PUT"])
+@validation_droit_et_retour_defaut(UserRight.editeur, ["DELETE", "PUT"])
 def author_(id_):
     """
     GET: read an author

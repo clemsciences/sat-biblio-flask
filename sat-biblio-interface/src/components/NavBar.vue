@@ -13,7 +13,7 @@
       <BCollapse is-nav v-model="navOpen" style="height: 1px;" id="navbarSupportedContent">
         <BNavbarNav>
 <!--          <BNavItem to="/" class="nav-link space-around titre-nav-item">Accueil</BNavItem>-->
-          <BNavItem v-if="connected && isContributor">
+          <BNavItem v-if="connected && isEditor">
             <BNavItemDropdown text="Créer" class="titre-nav-item">
               <BDropdownItem to="/catalogue/creer">Nouvelle entrée</BDropdownItem>
               <BDropdownItem to="/auteur/creer" v-if="isAdmin">Auteur</BDropdownItem>
