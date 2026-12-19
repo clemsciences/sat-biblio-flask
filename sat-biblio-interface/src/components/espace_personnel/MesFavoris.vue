@@ -5,54 +5,20 @@
       Mes favoris
     </AppTitle>
 
+    <p class="mb-3">
+      <router-link :to="{name: 'mes-listes-de-favoris'}">Mes listes de favoris</router-link>
+      <span class="text-muted small"> — pour regrouper des favoris par projet, les exporter en Excel ou en PDF.</span>
+    </p>
+
     <BAlert v-if="erreur" :model-value="true" variant="danger">{{ erreur }}</BAlert>
 
-    <!-- Listes -->
-    <section class="mb-3" aria-labelledby="titre-listes">
-      <h3 id="titre-listes" class="h6">Listes</h3>
-      <div class="d-flex flex-wrap gap-2 align-items-center">
-        <BButton size="sm" :variant="listeActive === null ? 'primary' : 'outline-primary'" @click="filtrer(null)">
-          Tous
-        </BButton>
-        <template v-for="l in listes" :key="l.id">
-          <span v-if="idListeEnEdition === l.id" class="d-inline-flex gap-1">
-            <BFormInput v-model="nomListe" size="sm" maxlength="200" aria-label="Nom de la liste"
-                        @keydown.enter="renommer(l)" @keydown.esc="idListeEnEdition = null"/>
-            <BButton size="sm" variant="primary" :disabled="!nomListe.trim()" @click="renommer(l)">OK</BButton>
-          </span>
-          <BButtonGroup v-else size="sm">
-            <BButton :variant="listeActive === l.id ? 'primary' : 'outline-primary'" @click="filtrer(l.id)">
-              {{ l.nom }} <span class="opacity-75">({{ l.n_favoris }})</span>
-            </BButton>
-            <BButton variant="outline-secondary" title="Renommer" aria-label="Renommer la liste"
-                     @click="idListeEnEdition = l.id; nomListe = l.nom">
-              <IBiPencil aria-hidden="true"/>
-            </BButton>
-            <BButton v-if="idListeASupprimer !== l.id" variant="outline-danger" title="Supprimer la liste"
-                     aria-label="Supprimer la liste" @click="idListeASupprimer = l.id">
-              <IBiTrash aria-hidden="true"/>
-            </BButton>
-            <BButton v-else variant="danger" @click="supprimerListe(l)">Supprimer la liste ?</BButton>
-          </BButtonGroup>
-        </template>
-        <form class="d-inline-flex gap-1" @submit.prevent="creerListe">
-          <BFormInput v-model="nouvelleListe" size="sm" maxlength="200" placeholder="Nouvelle liste"
-                      aria-label="Nom de la nouvelle liste"/>
-          <BButton type="submit" size="sm" variant="outline-secondary" :disabled="!nouvelleListe.trim()">
-            Créer
-          </BButton>
-        </form>
-      </div>
-      <p class="small text-muted mt-1 mb-0">Supprimer une liste ne retire pas ses ouvrages de vos favoris.</p>
-    </section>
-
     <p v-if="charge && !favoris.length" class="text-muted">
-      Aucun favori{{ listeActive !== null ? " dans cette liste" : "" }}. Ajoutez-en depuis la fiche d'un ouvrage du
+      Aucun favori. Ajoutez-en depuis la fiche d'un ouvrage du
       <router-link to="/catalogue">catalogue</router-link>.
     </p>
 
     <ul class="list-unstyled">
-      <li v-for="f in favoris" :key="f.id" class="favori py-2 border-bottom">
+      <li v-for="f in favoris" :key="f.id" class="py-2 border-bottom">
         <div class="d-flex flex-wrap gap-2 align-items-baseline">
           <router-link :to="`/catalogue/lire/${f.id_enregistrement}`" class="fw-semibold">
             {{ f.enregistrement.cote || "—" }}
@@ -61,14 +27,20 @@
           <span v-if="f.enregistrement.auteurs" class="text-muted">— {{ f.enregistrement.auteurs }}</span>
           <span class="small text-muted ms-auto">ajouté le {{ dateHeure(f.date_ajout) }}</span>
         </div>
-        <div class="small">
-          <BBadge v-for="l in f.listes" :key="l.id" variant="light" class="me-1 border">{{ l.nom }}</BBadge>
+        <div v-if="f.listes.length" class="small">
+          <router-link v-for="l in f.listes" :key="l.id" :to="{name: 'lire-liste-de-favoris', params: {id: l.id}}"
+                       class="badge text-bg-light border me-1 text-decoration-none">
+            {{ l.nom }}
+          </router-link>
         </div>
         <template v-if="idEnEdition === f.id">
           <BFormTextarea v-model="brouillon.note" rows="2" max-rows="8" maxlength="10000" class="mt-1"
                          aria-label="Note personnelle"/>
-          <BFormCheckboxGroup v-if="listes.length" v-model="brouillon.listes" class="mt-1 small"
-                              :options="listes.map((l) => ({value: l.id, text: l.nom}))"/>
+          <div v-if="listes.length" class="mt-1 small">
+            <span class="text-muted">Listes :</span>
+            <BFormCheckboxGroup v-model="brouillon.listes" class="d-inline ms-1"
+                                :options="listes.map((l) => ({value: l.id, text: l.nom}))"/>
+          </div>
           <div class="mt-1 d-flex gap-2">
             <BButton size="sm" variant="primary" :disabled="enCours" @click="enregistrer(f)">Enregistrer</BButton>
             <BButton size="sm" variant="outline-secondary" @click="idEnEdition = null">Annuler</BButton>
@@ -87,35 +59,23 @@
 </template>
 
 <script>
-import {
-  BAlert, BBadge, BButton, BButtonGroup, BContainer, BFormCheckboxGroup, BFormInput, BFormTextarea
-} from "bootstrap-vue-next";
+import {BAlert, BButton, BContainer, BFormCheckboxGroup, BFormTextarea} from "bootstrap-vue-next";
 import AppTitle from "@/components/visuel/AppTitle.vue";
-import {
-  createListeFavoris, deleteFavori, deleteListeFavoris, retrieveFavoris, retrieveListesFavoris, updateFavori,
-  updateListeFavoris
-} from "@/services/api";
+import {deleteFavori, retrieveFavoris, retrieveListesFavoris, updateFavori} from "@/services/api";
 import {dateHeure, messageErreur} from "@/components/thematiques/formats";
 
 export default {
   name: "MesFavoris",
-  components: {
-    AppTitle, BAlert, BBadge, BButton, BButtonGroup, BContainer, BFormCheckboxGroup, BFormInput, BFormTextarea,
-  },
+  components: {AppTitle, BAlert, BButton, BContainer, BFormCheckboxGroup, BFormTextarea},
   data() {
     return {
       favoris: [],
       listes: [],
-      listeActive: null,
       charge: false,
       erreur: "",
       enCours: false,
       idEnEdition: null,
       brouillon: {note: "", listes: []},
-      nouvelleListe: "",
-      idListeEnEdition: null,
-      idListeASupprimer: null,
-      nomListe: "",
     };
   },
   computed: {
@@ -124,8 +84,11 @@ export default {
     },
   },
   mounted() {
-    if (this.$route.query.liste) this.listeActive = parseInt(this.$route.query.liste);
-    this.chargerListes();
+    retrieveListesFavoris(this.token)
+      .then((r) => {
+        this.listes = r.data.listes;
+      })
+      .catch(this.echec("Impossible de charger les listes."));
     this.chargerFavoris();
   },
   methods: {
@@ -135,54 +98,13 @@ export default {
         this.erreur = messageErreur(e, defaut);
       };
     },
-    chargerListes() {
-      retrieveListesFavoris(this.token)
-        .then((r) => {
-          this.listes = r.data.listes;
-        })
-        .catch(this.echec("Impossible de charger les listes."));
-    },
     chargerFavoris() {
-      const params = this.listeActive !== null ? {liste: this.listeActive} : {};
-      retrieveFavoris(params, this.token)
+      retrieveFavoris({}, this.token)
         .then((r) => {
           this.favoris = r.data.favoris;
           this.charge = true;
         })
         .catch(this.echec("Impossible de charger les favoris."));
-    },
-    filtrer(idListe) {
-      this.listeActive = idListe;
-      this.$router.replace({query: idListe !== null ? {liste: idListe} : {}});
-      this.chargerFavoris();
-    },
-    creerListe() {
-      createListeFavoris(this.nouvelleListe.trim(), this.token)
-        .then(() => {
-          this.nouvelleListe = "";
-          this.chargerListes();
-        })
-        .catch(this.echec("La liste n'a pas pu être créée."));
-    },
-    renommer(liste) {
-      if (!this.nomListe.trim()) return;
-      updateListeFavoris(liste.id, this.nomListe.trim(), this.token)
-        .then(() => {
-          this.idListeEnEdition = null;
-          this.chargerListes();
-          this.chargerFavoris();
-        })
-        .catch(this.echec("La liste n'a pas pu être renommée."));
-    },
-    supprimerListe(liste) {
-      deleteListeFavoris(liste.id, this.token)
-        .then(() => {
-          this.idListeASupprimer = null;
-          if (this.listeActive === liste.id) this.filtrer(null);
-          else this.chargerFavoris();
-          this.chargerListes();
-        })
-        .catch(this.echec("La liste n'a pas pu être supprimée."));
     },
     editer(favori) {
       this.idEnEdition = favori.id;
@@ -191,10 +113,9 @@ export default {
     enregistrer(favori) {
       this.enCours = true;
       updateFavori(favori.id, this.brouillon, this.token)
-        .then(() => {
+        .then((r) => {
           this.idEnEdition = null;
-          this.chargerFavoris();
-          this.chargerListes();
+          this.favoris = this.favoris.map((f) => (f.id === favori.id ? r.data.favori : f));
         })
         .catch(this.echec("Le favori n'a pas pu être enregistré."))
         .finally(() => {
@@ -206,7 +127,6 @@ export default {
       deleteFavori(favori.id, this.token)
         .then(() => {
           this.favoris = this.favoris.filter((f) => f.id !== favori.id);
-          this.chargerListes();
         })
         .catch(this.echec("Le favori n'a pas pu être retiré."))
         .finally(() => {

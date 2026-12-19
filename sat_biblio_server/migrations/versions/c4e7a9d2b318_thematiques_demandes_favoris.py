@@ -169,6 +169,7 @@ def upgrade():
         sa.Column('id', sa.Integer(), autoincrement=True, nullable=False),
         sa.Column('id_user', sa.Integer(), nullable=False),
         sa.Column('nom', sa.String(length=200), nullable=False),
+        sa.Column('description', sa.Text(), nullable=False, server_default=''),
         sa.Column('date_creation', sa.DateTime(), nullable=False),
         sa.ForeignKeyConstraint(['id_user'], ['User.id'], ),
         sa.PrimaryKeyConstraint('id'),

@@ -645,12 +645,30 @@ export function retrieveListesFavoris(token) {
   return api.get("/listes-favoris/", authHeaders(token));
 }
 
-export function createListeFavoris(nom, token) {
-  return api.post("/listes-favoris/", {nom}, authHeaders(token));
+export function createListeFavoris(nom, token, description = "") {
+  return api.post("/listes-favoris/", {nom, description}, authHeaders(token));
 }
 
-export function updateListeFavoris(id, nom, token) {
-  return api.put(`/listes-favoris/${id}/`, {nom}, authHeaders(token));
+export function retrieveListeFavoris(id, tri, token) {
+  return api.get(`/listes-favoris/${id}/`, { params: {tri}, ...authHeaders(token) });
+}
+
+// champs : {nom, description}, chacun facultatif
+export function updateListeFavoris(id, champs, token) {
+  return api.put(`/listes-favoris/${id}/`, champs, authHeaders(token));
+}
+
+export function addFavoriAListe(idListe, idFavori, token) {
+  return api.post(`/listes-favoris/${idListe}/favoris/`, {id_favori: idFavori}, authHeaders(token));
+}
+
+export function removeFavoriDeListe(idListe, idFavori, token) {
+  return api.delete(`/listes-favoris/${idListe}/favoris/${idFavori}/`, authHeaders(token));
+}
+
+// params : {format: "xlsx" | "pdf", notes: "1" | "0", tri: "cote" | "date"}
+export function exportListeFavoris(id, params, token) {
+  return api.get(`/listes-favoris/${id}/export/`, { params, responseType: "blob", ...authHeaders(token) });
 }
 
 export function deleteListeFavoris(id, token) {

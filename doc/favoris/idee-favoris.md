@@ -47,3 +47,12 @@ favoris lui permet de retrouver facilement les ouvrages qui l'intéressent.
   l'enregistre tout de suite ; la note s'enregistre avec son bouton.
 - **Mes favoris** (menu « Mon profil ») : filtre par liste, création, changement
   de nom et suppression des listes, modification de la note.
+
+## Pages (décidé le 19 décembre 2026)
+
+- `/mes-favoris` : tous les favoris, avec leurs listes, leur note et la date d'ajout. Pas de filtre ni de gestion des listes.
+- `/mes-listes-de-favoris` : une carte par liste (nom, description, nombre d'ouvrages, date de création), et la création d'une liste.
+- `/mes-listes-de-favoris/:id` : la page d'une liste. On y modifie le nom et la description, on trie par cote ou par date d'ajout, on ajoute ou retire des favoris, et on supprime la liste.
+- Exports d'une liste : Excel au format du catalogue, et PDF pour une exposition ou un projet, avec ou sans les notes personnelles.
+- Dans le menu « Mon profil » : « Mes favoris » et « Mes listes de favoris ».
+- Un favori peut toujours être dans plusieurs listes. Retirer un ouvrage d'une liste, ou supprimer une liste, le laisse dans les favoris.

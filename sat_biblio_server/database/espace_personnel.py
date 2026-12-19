@@ -62,6 +62,8 @@ class ListeFavorisDB(db.Model):
     id = db.Column(db.Integer, primary_key=True, autoincrement=True)
     id_user = db.Column(db.Integer, db.ForeignKey("User.id"), nullable=False, index=True)
     nom = db.Column(db.String(200), nullable=False)
+    # À quoi sert la liste (exposition, article en préparation…), reprise dans l'export PDF.
+    description = db.Column(db.Text, nullable=False, default="")
     date_creation = db.Column(db.DateTime, default=_maintenant, nullable=False)
 
     favoris = db.relationship(FavoriDB, secondary=FavoriDansListe, back_populates="listes")

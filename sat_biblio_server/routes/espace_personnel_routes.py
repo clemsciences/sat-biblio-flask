@@ -15,19 +15,26 @@ Favoris (sur un enregistrement) :
 - PUT    /favoris/<id>/                     {note, listes}
 - DELETE /favoris/<id>/
 
-Listes de favoris :
+Listes de favoris (un favori peut être dans plusieurs listes) :
 - GET    /listes-favoris/
-- POST   /listes-favoris/                   {nom}
-- PUT    /listes-favoris/<id>/              {nom}
+- POST   /listes-favoris/                   {nom, description (facultative)}
+- GET    /listes-favoris/<id>/?tri=cote|date   la liste et ses favoris
+- PUT    /listes-favoris/<id>/              {nom, description}, chacun facultatif
 - DELETE /listes-favoris/<id>/              (les favoris restent)
+- POST   /listes-favoris/<id>/favoris/      {id_favori}
+- DELETE /listes-favoris/<id>/favoris/<id_favori>/   retire de la liste, le favori reste
+- GET    /listes-favoris/<id>/export/?format=xlsx|pdf&notes=1&tri=cote|date
 """
 import datetime
+import io
 
-from flask import request
+from flask import request, send_file
 from sqlalchemy import func
 
 from sat_biblio_server import sat_biblio
 from sat_biblio_server.database import db, Enregistrement2023DB, RechercheEnregistreeDB, FavoriDB, ListeFavorisDB
+from sat_biblio_server.limiter import limiter, EXPORT_LIMIT
+from sat_biblio_server.managers import export_liste_favoris
 from sat_biblio_server.routes import validation_connexion_et_retour_defaut
 from sat_biblio_server.routes.espace_utils import id_utilisateur, date_iso, enregistrement_resume, donnees_json, \
     lire_texte, lire_id
@@ -134,9 +141,31 @@ def favori_json(favori):
     }
 
 
+TAILLE_MAX_DESCRIPTION = 5_000
+
+
 def liste_json(liste):
-    return {"id": liste.id, "nom": liste.nom, "date_creation": date_iso(liste.date_creation),
-            "n_favoris": len(liste.favoris)}
+    return {"id": liste.id, "nom": liste.nom, "description": liste.description or "",
+            "date_creation": date_iso(liste.date_creation), "n_favoris": len(liste.favoris)}
+
+
+def favoris_tries(liste, tri):
+    """Favoris de la liste dont l'enregistrement existe encore, par cote ou du plus récent au plus ancien."""
+    favoris = [f for f in liste.favoris if f.enregistrement is not None]
+    if tri == "date":
+        return sorted(favoris, key=lambda f: (f.date_ajout, f.id), reverse=True)
+    return sorted(favoris, key=lambda f: ((f.enregistrement.cote or "").lower(), f.id))
+
+
+def _liste_de_l_utilisateur(id_):
+    """(liste, id_user, erreur)."""
+    id_user, erreur = _utilisateur_ou_erreur()
+    if erreur:
+        return None, None, erreur
+    liste = ListeFavorisDB.query.filter_by(id=id_, id_user=id_user).first()
+    if not liste:
+        return None, id_user, (json_result(False, message="Liste introuvable."), 404)
+    return liste, id_user, None
 
 
 def lire_listes(donnees, id_user):
@@ -241,10 +270,15 @@ def listes_favoris():
     if erreur:
         return erreur
     if request.method == "POST":
-        nom, erreur = lire_texte(donnees_json(), "nom", 200, obligatoire=True)
+        donnees = donnees_json()
+        nom, erreur = lire_texte(donnees, "nom", 200, obligatoire=True)
         if erreur:
             return json_result(False, message=erreur), 400
-        liste = ListeFavorisDB(id_user=id_user, nom=nom, date_creation=datetime.datetime.utcnow())
+        description, erreur = lire_texte(donnees, "description", TAILLE_MAX_DESCRIPTION)
+        if erreur:
+            return json_result(False, message=erreur), 400
+        liste = ListeFavorisDB(id_user=id_user, nom=nom, description=description or "",
+                               date_creation=datetime.datetime.utcnow())
         db.session.add(liste)
         db.session.commit()
         return json_result(True, liste=liste_json(liste)), 201
@@ -252,23 +286,85 @@ def listes_favoris():
     return json_result(True, listes=[liste_json(l) for l in listes]), 200
 
 
-@sat_biblio.route("/listes-favoris/<int:id_>/", methods=["PUT", "DELETE"])
+@sat_biblio.route("/listes-favoris/<int:id_>/", methods=["GET", "PUT", "DELETE"])
 @validation_connexion_et_retour_defaut("email", TOUTES)
 def liste_favoris(id_):
-    id_user, erreur = _utilisateur_ou_erreur()
+    liste, _, erreur = _liste_de_l_utilisateur(id_)
     if erreur:
         return erreur
-    liste = ListeFavorisDB.query.filter_by(id=id_, id_user=id_user).first()
-    if not liste:
-        return json_result(False, message="Liste introuvable."), 404
+    if request.method == "GET":
+        tri = request.args.get("tri", "cote")
+        return json_result(True, liste=liste_json(liste),
+                           favoris=[favori_json(f) for f in favoris_tries(liste, tri)]), 200
     if request.method == "DELETE":
         db.session.delete(liste)
         db.session.commit()
         return json_result(True), 200
-    nom, erreur = lire_texte(donnees_json(), "nom", 200, obligatoire=True)
+    donnees = donnees_json()
+    nom, erreur = lire_texte(donnees, "nom", 200)
     if erreur:
         return json_result(False, message=erreur), 400
-    liste.nom = nom
+    if nom is not None and not nom:
+        return json_result(False, message="Le nom de la liste est obligatoire."), 400
+    description, erreur = lire_texte(donnees, "description", TAILLE_MAX_DESCRIPTION)
+    if erreur:
+        return json_result(False, message=erreur), 400
+    if nom is not None:
+        liste.nom = nom
+    if description is not None:
+        liste.description = description
     db.session.commit()
     return json_result(True, liste=liste_json(liste)), 200
+
+
+@sat_biblio.route("/listes-favoris/<int:id_>/favoris/", methods=["POST"])
+@validation_connexion_et_retour_defaut("email", TOUTES)
+def ajouter_a_la_liste(id_):
+    liste, id_user, erreur = _liste_de_l_utilisateur(id_)
+    if erreur:
+        return erreur
+    id_favori = lire_id(donnees_json(), "id_favori")
+    favori = FavoriDB.query.filter_by(id=id_favori, id_user=id_user).first() if id_favori else None
+    if not favori:
+        return json_result(False, message="Favori introuvable."), 404
+    if favori not in liste.favoris:
+        liste.favoris.append(favori)
+        db.session.commit()
+    return json_result(True, liste=liste_json(liste), favori=favori_json(favori)), 200
+
+
+@sat_biblio.route("/listes-favoris/<int:id_>/favoris/<int:id_favori>/", methods=["DELETE"])
+@validation_connexion_et_retour_defaut("email", TOUTES)
+def retirer_de_la_liste(id_, id_favori):
+    liste, _, erreur = _liste_de_l_utilisateur(id_)
+    if erreur:
+        return erreur
+    favori = next((f for f in liste.favoris if f.id == id_favori), None)
+    if favori is not None:
+        liste.favoris.remove(favori)
+        db.session.commit()
+    return json_result(True, liste=liste_json(liste)), 200
+
+
+@sat_biblio.route("/listes-favoris/<int:id_>/export/", methods=["GET"])
+@limiter.limit(EXPORT_LIMIT)
+@validation_connexion_et_retour_defaut("email", TOUTES)
+def exporter_liste(id_):
+    liste, _, erreur = _liste_de_l_utilisateur(id_)
+    if erreur:
+        return erreur
+    format_ = request.args.get("format", "xlsx")
+    favoris_ = favoris_tries(liste, request.args.get("tri", "cote"))
+    if format_ == "xlsx":
+        contenu = export_liste_favoris.excel(liste, favoris_)
+        mimetype = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    elif format_ == "pdf":
+        contenu = export_liste_favoris.pdf(liste, favoris_, request.args.get("notes") == "1")
+        mimetype = "application/pdf"
+    else:
+        return json_result(False, message="Format inconnu : xlsx ou pdf."), 400
+    reponse = send_file(io.BytesIO(contenu), mimetype=mimetype, as_attachment=True,
+                        download_name=export_liste_favoris.nom_de_fichier(liste.nom, format_), max_age=0)
+    reponse.headers["Cache-Control"] = "private, no-store"
+    return reponse
 # endregion

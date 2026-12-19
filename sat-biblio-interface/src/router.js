@@ -60,6 +60,8 @@ import LireThematique from "@/components/thematiques/LireThematique.vue";
 import ListeDemandes from "@/components/demandes/ListeDemandes.vue";
 import LireDemande from "@/components/demandes/LireDemande.vue";
 import MesFavoris from "@/components/espace_personnel/MesFavoris.vue";
+import MesListesFavoris from "@/components/espace_personnel/MesListesFavoris.vue";
+import LireListeFavoris from "@/components/espace_personnel/LireListeFavoris.vue";
 import MesRecherches from "@/components/espace_personnel/MesRecherches.vue";
 
 const router = createRouter({
@@ -332,6 +334,18 @@ const router = createRouter({
             name: "mes-favoris",
             path: '/mes-favoris',
             component: MesFavoris,
+            meta: {needAuth: true, reachableFrom: rights.lecteur}
+        },
+        {
+            name: "mes-listes-de-favoris",
+            path: '/mes-listes-de-favoris',
+            component: MesListesFavoris,
+            meta: {needAuth: true, reachableFrom: rights.lecteur}
+        },
+        {
+            name: "lire-liste-de-favoris",
+            path: '/mes-listes-de-favoris/:id(\\d+)',
+            component: LireListeFavoris,
             meta: {needAuth: true, reachableFrom: rights.lecteur}
         },
         {

@@ -83,6 +83,7 @@
             </template>
             <BNavItemDropdown v-if="connected" v-model="profileMenuOpen" text="Mon profil" class="titre-nav-item">
               <BDropdownItem to="/mes-favoris">Mes favoris</BDropdownItem>
+              <BDropdownItem to="/mes-listes-de-favoris">Mes listes de favoris</BDropdownItem>
               <BDropdownItem to="/mes-recherches">Mes recherches</BDropdownItem>
               <BDropdownDivider/>
               <BDropdownItem to="/utilisateur/reinitialiser-mot-de-passe">
