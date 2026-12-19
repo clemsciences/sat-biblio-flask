@@ -1,6 +1,6 @@
 # Recherches enregistrées — idée de fonctionnalité
 
-*Statut : idée, non implémentée (noté le 13 décembre 2026).*
+*Statut : première version développée sur la branche `thematiques` (19 décembre 2026), à valider.*
 
 ## Objectif
 
@@ -45,6 +45,16 @@ relancer reviendrait à ouvrir `/catalogue` avec ces mêmes paramètres.
 - Une recherche enregistrée pourrait-elle servir de point de départ à une
   [thématique](../thematiques/idee-thematiques.md) ?
   - Pour le moment, non.
+
+## Choix faits pendant le développement (à valider)
+
+- **Droits** : tout utilisateur connecté, lecteurs compris.
+- **Enregistrement** : bouton « Enregistrer cette recherche » dans le catalogue,
+  avec un nom facultatif. On garde les critères, la page et le tri.
+- **Relancer** : la page « Mes recherches » (menu « Mon profil ») rouvre le
+  catalogue avec les mêmes réglages. Le filtre réservé aux administrateurs est
+  retiré si l'utilisateur ne l'est plus.
+- Les recherches se renomment et se suppriment depuis « Mes recherches ».
 
 ## Voir aussi
 

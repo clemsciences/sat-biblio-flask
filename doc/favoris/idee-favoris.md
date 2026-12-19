@@ -1,6 +1,6 @@
 # Ouvrages favoris — idée de fonctionnalité
 
-*Statut : idée, non implémentée (noté le 13 décembre 2026).*
+*Statut : première version développée sur la branche `thematiques` (19 décembre 2026), à valider.*
 
 Voir aussi : [Recherches enregistrées](../recherches-enregistrees/idee-recherches-enregistrees.md),
 une fonctionnalité du même genre.
@@ -37,3 +37,13 @@ favoris lui permet de retrouver facilement les ouvrages qui l'intéressent.
 - Où placer le bouton : dans la liste du catalogue, dans la fiche d'un ouvrage,
   ou dans les deux ?
   - Dans la fiche d'un ouvrage seulement.
+
+## Choix faits pendant le développement (à valider)
+
+- **Droits** : tout utilisateur connecté, lecteurs compris.
+- **Listes** : un favori peut être dans plusieurs listes. Supprimer une liste ne
+  retire pas ses ouvrages des favoris.
+- **Fiche de l'ouvrage** : le bouton ajoute ou retire le favori. Cocher une liste
+  l'enregistre tout de suite ; la note s'enregistre avec son bouton.
+- **Mes favoris** (menu « Mon profil ») : filtre par liste, création, changement
+  de nom et suppression des listes, modification de la note.

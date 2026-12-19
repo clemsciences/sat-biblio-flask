@@ -1,6 +1,6 @@
 # Thématiques — idée de fonctionnalité
 
-*Statut : idée, non implémentée (noté le 13 décembre 2026).*
+*Statut : première version développée sur la branche `thematiques` (19 décembre 2026), à valider.*
 
 ## Objectif
 
@@ -68,6 +68,30 @@ Fichier * ──── 1 Bénévole (ajouté par)
 - Peut-on réutiliser le mécanisme des notes et des images du module des fonds
   privés ?
   - Oui on peut.
+
+## Choix faits pendant le développement (à valider)
+
+- **Modifier une thématique** (titre, description, bénévoles, ouvrages) : ses
+  bénévoles et les gestionnaires. Les autres contributeurs la lisent et y
+  écrivent des notes.
+- **Supprimer une thématique** : gestionnaires seulement. Ses notes et leurs
+  fichiers sont supprimés avec elle.
+- **Notes** (question restée ouverte) : tout contributeur en écrit ; seuls leur
+  auteur et les gestionnaires les modifient ou les suppriment. La date de
+  modification est affichée, mais il n'y a pas d'historique des versions.
+- **Fichiers** : tout contributeur peut joindre un fichier à une note ; seuls la
+  personne qui l'a ajouté et les gestionnaires peuvent le supprimer. Le format est
+  vérifié sur le contenu du fichier, pas seulement sur l'extension.
+- **Stockage** : pour l'instant dans un dossier du serveur, réglé par
+  `FICHIERS_JOINTS_DIR`. Pour passer au NAS, il suffira de monter le partage et
+  d'y faire pointer ce réglage.
+- **Ajout d'un ouvrage** : depuis la page de la thématique (recherche par titre ou
+  par cote) ou depuis la fiche de l'ouvrage. La date et l'auteur de l'ajout sont
+  gardés.
+- **Reprise des fonds privés** : la branche `fonds-prives` n'est pas encore
+  fusionnée dans `vue3`. J'ai donc repris le fonctionnement des notes sans
+  partager le code. Les deux branches ajoutent chacune une migration après
+  `7b2e4c91d5a3` : à leur fusion, il faudra lancer `flask db merge`.
 
 ## Voir aussi
 

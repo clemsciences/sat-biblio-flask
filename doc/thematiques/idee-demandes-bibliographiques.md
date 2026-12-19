@@ -1,6 +1,6 @@
 # Demandes bibliographiques — idée de fonctionnalité
 
-*Statut : idée, non implémentée (noté le 13 décembre 2026).*
+*Statut : première version développée sur la branche `thematiques` (19 décembre 2026), à valider.*
 
 Voir aussi : [Thématiques](idee-thematiques.md).
 
@@ -55,3 +55,18 @@ Demande bibliographique ──< intéresse >── Thématique          (plusieu
 - Faut-il compter les demandes par thématique pour savoir lesquelles intéressent
   le plus ?
   - On aura une vue statistique sur les demandes, mais ça ne sera pas fait dans un premier temps.
+
+## Choix faits pendant le développement (à valider)
+
+- **Champs** : objet (obligatoire), dates de réception et de réponse, canal,
+  statut facultatif, texte de la demande, texte de la réponse. Le formulaire
+  rappelle de ne saisir ni le nom ni les coordonnées du demandeur.
+- **Canaux** : courriel, téléphone, sur place, courrier, autre.
+- **Statuts** : reçue, en cours, répondue, ou aucun.
+- **Bénévole** : celui qui saisit la demande est proposé par défaut comme
+  bénévole qui a répondu ; on peut en choisir un autre. La personne qui a saisi
+  la demande et celle qui a fait chaque lien avec une thématique sont gardées.
+- **Droits** : tout contributeur peut modifier une demande ; seuls la personne
+  qui l'a saisie et les gestionnaires peuvent la supprimer.
+- **Liste** : recherche dans l'objet et les textes, filtres par statut et par
+  thématique.
