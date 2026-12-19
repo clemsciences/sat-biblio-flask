@@ -415,16 +415,18 @@ def book_record_with_reference(id_):
 
 
 
-            LogEventManager(db).add_update_event(id_,
+            # L'événement de la référence porte l'identifiant de la référence, et « new » décrit les
+            # lignes telles qu'enregistrées (les objets de from_data_to_db sont temporaires, sans id).
+            LogEventManager(db).add_update_event(previous_reference_db.id,
                                                  get_current_user_id(),
                                                  ReferenceBibliographiqueLivre2023DB.__tablename__,
                                                  values=json.dumps(dict(previous=previous_reference_data,
-                                                                        new=ReferenceBibliographiqueLivre2023.from_db_to_data(current_reference_db))))
+                                                                        new=ReferenceBibliographiqueLivre2023.from_db_to_data(previous_reference_db))))
             LogEventManager(db).add_update_event(id_,
                                                  get_current_user_id(),
                                                  Enregistrement2023DB.__tablename__,
                                                  values=json.dumps(dict(previous=previous_record_data,
-                                                                        new=Enregistrement2023.from_db_to_data(current_record_db))))
+                                                                        new=Enregistrement2023.from_db_to_data(previous_record_db))))
             return json_result(True, "Enregistrement correctement mis à jour."), 200
         return json_result(False, "Echec de la mis à jour de l'enregistrement."), 500
     return json_result(False, "Echec de la requête."), 404
