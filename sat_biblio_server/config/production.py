@@ -30,6 +30,10 @@ class Config:
     SECRET_KEY = secret_key
 
     UPLOAD_FOLDER = os.environ.get("UPLOAD_DIR") or "uploads"
+    # Fichiers joints aux notes de thématique et aux demandes bibliographiques.
+    # À terme sur le NAS : il suffira de pointer FICHIERS_JOINTS_DIR vers son point de montage.
+    FICHIERS_JOINTS_DIR = os.environ.get("FICHIERS_JOINTS_DIR") or os.path.join(
+        os.environ.get("DATA_DIR", "/var/www/satbiblio.clementbesnier.eu/server"), "fichiers_joints")
     UPLOAD_CATALOGUE_FOLDER = "catalogues"
     ALLOWED_IMPORT_EXTENSIONS = {"csv", "xslx"}
     MAX_CONTENT_LENGTH = 64_000_000
