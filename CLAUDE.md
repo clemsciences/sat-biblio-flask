@@ -97,6 +97,6 @@ ansible-playbook -i inventory.ini rebuild-web-sites.yaml -k
 
 ## Notes
 
-- There are no project-level test files; testing is done manually.
+- API tests: `pytest` from the repo root (`tests/`, throwaway SQLite DB). Frontend: `npm run test:run` (vitest) and `npm run test:e2e` (Playwright). See `sat-biblio-interface/TESTING.md`.
 - The `books.py` (non-2023) database models are legacy; prefer `books_2023.py` for any new work.
 - Flask-Admin (`/admin`) is wired for direct DB management but is separate from the Vue SPA.
