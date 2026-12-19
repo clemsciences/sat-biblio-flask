@@ -92,8 +92,15 @@ export default {
           lien.click();
           setTimeout(() => URL.revokeObjectURL(url), 60_000);
         })
-        .catch((e) => {
-          this.erreur = messageErreur(e, "Le fichier n'a pas pu être ouvert.");
+        .catch(async (e) => {
+          // La réponse est demandée en blob : le message d'erreur JSON est à relire.
+          let message = "";
+          try {
+            message = JSON.parse(await e.response.data.text()).message;
+          } catch {
+            message = "";
+          }
+          this.erreur = message || "Le fichier n'a pas pu être ouvert.";
         });
     },
     envoyer(evenement) {

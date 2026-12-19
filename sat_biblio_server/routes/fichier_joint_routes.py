@@ -7,10 +7,12 @@ Réservés aux contributeurs et au-delà.
 - GET    /fichiers-joints/<id>/                        contenu du fichier
 - DELETE /fichiers-joints/<id>/                        par la personne qui l'a ajouté ou un gestionnaire
 
-Formats et taille : voir managers/fichiers_joints.py.
+Formats, taille et stockage : voir managers/fichiers_joints.py. Si le stockage
+(le NAS en production) ne répond pas, ces routes renvoient 503.
 """
 import datetime
-import os
+import io
+import logging
 
 from flask import request, send_file
 
@@ -27,11 +29,19 @@ __author__ = ["Clément Besnier <clem@clementbesnier.fr>", ]
 TOUTES = ["GET", "POST", "PUT", "DELETE"]
 
 
+def _indisponible(erreur):
+    logging.getLogger(__name__).warning("Stockage des fichiers joints indisponible : %s", erreur)
+    return json_result(False, message=fichiers_joints.MESSAGE_INDISPONIBLE), 503
+
+
 def _ajouter(**cible):
     contenu, extension, type_mime, erreur = fichiers_joints.verifier(request.files.get("fichier"))
     if erreur:
         return json_result(False, message=erreur), 400
-    nom_stockage = fichiers_joints.enregistrer(contenu, extension)
+    try:
+        nom_stockage = fichiers_joints.enregistrer(contenu, extension)
+    except fichiers_joints.StockageIndisponible as e:
+        return _indisponible(e)
     id_user = id_utilisateur()
     fichier = FichierJointDB(nom_original=fichiers_joints.nom_propre(request.files["fichier"].filename),
                              nom_stockage=nom_stockage, type_mime=type_mime, taille=len(contenu),
@@ -41,7 +51,7 @@ def _ajouter(**cible):
         db.session.commit()
     except Exception:
         db.session.rollback()
-        fichiers_joints.supprimer(nom_stockage)
+        fichiers_joints.supprimer_plusieurs([nom_stockage])
         raise
     return json_result(True, fichier=fichier_json(fichier, id_user, droit_courant())), 201
 
@@ -75,16 +85,22 @@ def fichier_joint(id_):
         if not peut_modifier_auteur(fichier.id_user):
             return json_result(False, message="Seuls la personne qui a ajouté le fichier et les gestionnaires "
                                               "peuvent le supprimer."), 403
-        nom_stockage = fichier.nom_stockage
+        # D'abord le stockage : si le NAS ne répond pas, rien n'est supprimé.
+        try:
+            fichiers_joints.supprimer(fichier.nom_stockage)
+        except fichiers_joints.StockageIndisponible as e:
+            return _indisponible(e)
         db.session.delete(fichier)
         db.session.commit()
-        fichiers_joints.supprimer(nom_stockage)
         return json_result(True), 200
-    chemin = fichiers_joints.chemin(fichier.nom_stockage)
-    if not os.path.isfile(chemin):
+    try:
+        contenu = fichiers_joints.lire(fichier.nom_stockage)
+    except fichiers_joints.StockageIndisponible as e:
+        return _indisponible(e)
+    if contenu is None:
         return json_result(False, message="Le fichier n'est plus disponible sur le serveur."), 404
     # Les images s'affichent dans la page ; le reste se télécharge.
-    reponse = send_file(chemin, mimetype=fichier.type_mime, download_name=fichier.nom_original,
+    reponse = send_file(io.BytesIO(contenu), mimetype=fichier.type_mime, download_name=fichier.nom_original,
                         as_attachment=not fichier.type_mime.startswith("image/"), max_age=0)
     reponse.headers["X-Content-Type-Options"] = "nosniff"
     reponse.headers["Cache-Control"] = "private, no-store"

@@ -1,15 +1,24 @@
 """
 Stockage des fichiers joints (notes de thématique, demandes bibliographiques).
 
-Les fichiers sont rangés à plat dans le dossier FICHIERS_JOINTS_DIR sous un nom
-aléatoire ; le nom d'origine reste en base. Pour passer au NAS, il suffit de
-monter le partage et d'y faire pointer FICHIERS_JOINTS_DIR.
+Les fichiers sont rangés à plat sous un nom aléatoire ; le nom d'origine reste en
+base. Deux stockages, choisis par FICHIERS_JOINTS_STOCKAGE :
+
+- « local » : le dossier FICHIERS_JOINTS_DIR du serveur (développement) ;
+- « sftp » : un dossier du NAS, joint par SFTP avec une clé SSH (production).
+  Réglages FICHIERS_JOINTS_SFTP_* ; l'empreinte du NAS doit être dans le fichier
+  known_hosts indiqué, sinon la connexion est refusée.
+
+Si le stockage ne répond pas, StockageIndisponible est levée : seules les
+opérations sur les fichiers échouent, le reste du site continue de marcher.
 
 Formats acceptés : JPG, PNG, PDF, DOC, DOCX, XLS, XLSX ; 3 Mo au plus. Le contenu
 est vérifié (signature de début de fichier), pas seulement l'extension.
 """
+import logging
 import os
 import secrets
+import socket
 
 from flask import current_app
 
@@ -33,12 +42,6 @@ FORMATS = {
 }
 
 EXTENSIONS_ACCEPTEES = "JPG, PNG, PDF, DOC, DOCX, XLS, XLSX"
-
-
-def dossier():
-    chemin = current_app.config.get("FICHIERS_JOINTS_DIR") or os.path.join(current_app.root_path, "fichiers_joints")
-    os.makedirs(chemin, exist_ok=True)
-    return chemin
 
 
 def nom_propre(nom):
@@ -70,20 +73,179 @@ def verifier(fichier_storage):
     return contenu, extension, type_mime, None
 
 
+class StockageIndisponible(Exception):
+    """Le stockage des fichiers (le NAS en production) ne répond pas."""
+
+
+MESSAGE_INDISPONIBLE = "Le stockage des fichiers est indisponible pour le moment. Réessayez plus tard."
+
+
+def _nom_sur(nom_stockage):
+    return os.path.basename(nom_stockage)
+
+
+def _nouveau_nom(extension):
+    return f"{secrets.token_hex(16)}.{extension}"
+
+
+class StockageLocal:
+    def __init__(self, config):
+        self.dossier = config.get("FICHIERS_JOINTS_DIR") or os.path.join(current_app.root_path, "fichiers_joints")
+
+    def __enter__(self):
+        try:
+            os.makedirs(self.dossier, exist_ok=True)
+        except OSError as e:
+            raise StockageIndisponible(str(e)) from e
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+    def _chemin(self, nom_stockage):
+        return os.path.join(self.dossier, _nom_sur(nom_stockage))
+
+    def ecrire(self, nom_stockage, contenu):
+        with open(self._chemin(nom_stockage), "xb") as f:
+            f.write(contenu)
+
+    def lire(self, nom_stockage):
+        try:
+            with open(self._chemin(nom_stockage), "rb") as f:
+                return f.read()
+        except FileNotFoundError:
+            return None
+
+    def supprimer(self, nom_stockage):
+        try:
+            os.remove(self._chemin(nom_stockage))
+        except FileNotFoundError:
+            pass
+
+
+class StockageSFTP:
+    """Une connexion par opération (ou par lot de suppressions) : le trafic est faible."""
+
+    def __init__(self, config):
+        self.hote = config.get("FICHIERS_JOINTS_SFTP_HOTE")
+        self.port = int(config.get("FICHIERS_JOINTS_SFTP_PORT") or 22)
+        self.utilisateur = config.get("FICHIERS_JOINTS_SFTP_UTILISATEUR")
+        self.cle = os.path.expanduser(config.get("FICHIERS_JOINTS_SFTP_CLE") or "")
+        self.known_hosts = os.path.expanduser(config.get("FICHIERS_JOINTS_SFTP_KNOWN_HOSTS")
+                                              or "~/.ssh/known_hosts")
+        self.dossier = (config.get("FICHIERS_JOINTS_SFTP_DOSSIER") or "").rstrip("/")
+        self.delai = float(config.get("FICHIERS_JOINTS_SFTP_DELAI") or 10)
+        self._client = None
+        self._sftp = None
+
+    def __enter__(self):
+        import paramiko  # importé ici : inutile en stockage local
+        if not (self.hote and self.utilisateur and self.cle and self.dossier):
+            raise StockageIndisponible("Réglages FICHIERS_JOINTS_SFTP_* incomplets.")
+        client = paramiko.SSHClient()
+        try:
+            client.load_host_keys(self.known_hosts)
+            # Un serveur dont l'empreinte n'est pas connue est refusé.
+            client.set_missing_host_key_policy(paramiko.RejectPolicy())
+            client.connect(self.hote, port=self.port, username=self.utilisateur, key_filename=self.cle,
+                           timeout=self.delai, banner_timeout=self.delai, auth_timeout=self.delai,
+                           channel_timeout=self.delai, allow_agent=False, look_for_keys=False)
+            sftp = client.open_sftp()
+            sftp.get_channel().settimeout(self.delai)
+        except (paramiko.SSHException, OSError, socket.timeout) as e:
+            client.close()
+            raise StockageIndisponible(f"{type(e).__name__}: {e}") from e
+        self._client, self._sftp = client, sftp
+        return self
+
+    def __exit__(self, *exc):
+        try:
+            self._sftp.close()
+        finally:
+            self._client.close()
+        return False
+
+    def _chemin(self, nom_stockage):
+        return f"{self.dossier}/{_nom_sur(nom_stockage)}"
+
+    def _appel(self, fonction, *args):
+        import paramiko
+        try:
+            return fonction(*args)
+        except FileNotFoundError:
+            raise
+        except (paramiko.SSHException, OSError, socket.timeout, EOFError) as e:
+            raise StockageIndisponible(f"{type(e).__name__}: {e}") from e
+
+    def ecrire(self, nom_stockage, contenu):
+        def ecrire():
+            # « w » pour écrire, « x » pour refuser d'écraser un fichier existant.
+            with self._sftp.open(self._chemin(nom_stockage), "wxb") as f:
+                f.write(contenu)
+        self._appel(ecrire)
+
+    def lire(self, nom_stockage):
+        def lire():
+            with self._sftp.open(self._chemin(nom_stockage), "rb") as f:
+                f.prefetch()
+                return f.read()
+        try:
+            return self._appel(lire)
+        except FileNotFoundError:
+            return None
+
+    def supprimer(self, nom_stockage):
+        try:
+            self._appel(self._sftp.remove, self._chemin(nom_stockage))
+        except FileNotFoundError:
+            pass
+
+
+STOCKAGES = {"local": StockageLocal, "sftp": StockageSFTP}
+
+
+def stockage():
+    """Le stockage configuré, à utiliser avec « with » ; lève StockageIndisponible."""
+    config = current_app.config
+    nom = (config.get("FICHIERS_JOINTS_STOCKAGE") or "local").lower()
+    if nom not in STOCKAGES:
+        raise StockageIndisponible(f"FICHIERS_JOINTS_STOCKAGE inconnu : {nom}")
+    return STOCKAGES[nom](config)
+
+
 def enregistrer(contenu, extension):
     """Écrit le contenu sous un nom aléatoire et renvoie ce nom."""
-    nom_stockage = f"{secrets.token_hex(16)}.{extension}"
-    with open(os.path.join(dossier(), nom_stockage), "xb") as f:
-        f.write(contenu)
+    nom_stockage = _nouveau_nom(extension)
+    with stockage() as s:
+        s.ecrire(nom_stockage, contenu)
     return nom_stockage
 
 
-def chemin(nom_stockage):
-    return os.path.join(dossier(), os.path.basename(nom_stockage))
+def lire(nom_stockage):
+    """Contenu du fichier, ou None s'il n'existe plus."""
+    with stockage() as s:
+        return s.lire(nom_stockage)
 
 
 def supprimer(nom_stockage):
+    with stockage() as s:
+        s.supprimer(nom_stockage)
+
+
+def supprimer_plusieurs(noms_stockage):
+    """
+    Après la suppression en base (note, thématique, demande) : on fait au mieux.
+    Ce qui n'a pas pu être supprimé est journalisé pour un nettoyage à la main.
+    """
+    noms = list(noms_stockage)
+    if not noms:
+        return
+    restants = list(noms)
     try:
-        os.remove(chemin(nom_stockage))
-    except FileNotFoundError:
-        pass
+        with stockage() as s:
+            for nom in noms:
+                s.supprimer(nom)
+                restants.remove(nom)
+    except StockageIndisponible as e:
+        logging.getLogger(__name__).warning("Fichiers joints non supprimés du stockage (%s) : %s",
+                                            e, ", ".join(restants))

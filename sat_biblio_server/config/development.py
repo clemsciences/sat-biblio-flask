@@ -33,7 +33,8 @@ class Config:
 
     UPLOAD_FOLDER = "uploads"
     # Fichiers joints aux notes de thématique et aux demandes bibliographiques.
-    # À terme sur le NAS : il suffira de pointer FICHIERS_JOINTS_DIR vers son point de montage.
+    # En production, les fichiers vont sur le NAS par SFTP (voir config/production.py).
+    FICHIERS_JOINTS_STOCKAGE = os.environ.get("FICHIERS_JOINTS_STOCKAGE") or "local"
     FICHIERS_JOINTS_DIR = os.environ.get("FICHIERS_JOINTS_DIR") or os.path.join(
         os.path.dirname(__file__), "../fichiers_joints")
     UPLOAD_CATALOGUES_FOLDER = "catalogues"

@@ -82,9 +82,7 @@ Fichier * ──── 1 Bénévole (ajouté par)
 - **Fichiers** : tout contributeur peut joindre un fichier à une note ; seuls la
   personne qui l'a ajouté et les gestionnaires peuvent le supprimer. Le format est
   vérifié sur le contenu du fichier, pas seulement sur l'extension.
-- **Stockage** : pour l'instant dans un dossier du serveur, réglé par
-  `FICHIERS_JOINTS_DIR`. Pour passer au NAS, il suffira de monter le partage et
-  d'y faire pointer ce réglage.
+- **Stockage** : voir la section « Stockage des fichiers sur le NAS » plus bas.
 - **Ajout d'un ouvrage** : depuis la page de la thématique (recherche par titre ou
   par cote) ou depuis la fiche de l'ouvrage. La date et l'auteur de l'ajout sont
   gardés.
@@ -97,3 +95,46 @@ Fichier * ──── 1 Bénévole (ajouté par)
 
 - [Demandes bibliographiques](idee-demandes-bibliographiques.md) : une demande
   peut être associée à une thématique pour montrer qu'elle intéresse.
+
+## Stockage des fichiers sur le NAS
+
+Décidé le 19 décembre 2026. Les fichiers joints (notes de thématique et demandes
+bibliographiques) sont rangés sur le NAS de la SAT, un Synology DS220+ joignable
+à l'adresse `nas.societearcheotouraine.fr`. Le site y accède par SFTP (port 22)
+avec une clé SSH réservée à cet usage, dans le dossier partagé `API`.
+
+Le site ne monte pas le dossier du NAS : il ouvre une connexion SFTP à chaque
+envoi, ouverture ou suppression de fichier. Si le NAS ne répond pas (délai de
+10 secondes), seules ces actions échouent, avec le message « Le stockage des
+fichiers est indisponible pour le moment ». Le reste du site continue de
+marcher, et rien n'est supprimé en base tant que le fichier n'a pas été supprimé
+du NAS.
+
+Réglages (`config/production.py`, chacun remplaçable par la variable
+d'environnement du même nom) :
+
+| Réglage | Valeur en production |
+|---|---|
+| `FICHIERS_JOINTS_STOCKAGE` | `sftp` (`local` en développement) |
+| `FICHIERS_JOINTS_SFTP_HOTE` | `nas.societearcheotouraine.fr` |
+| `FICHIERS_JOINTS_SFTP_PORT` | `22` |
+| `FICHIERS_JOINTS_SFTP_UTILISATEUR` | `satbiblio` |
+| `FICHIERS_JOINTS_SFTP_CLE` | `~/.ssh/satbiblio_nas` |
+| `FICHIERS_JOINTS_SFTP_KNOWN_HOSTS` | `~/.ssh/known_hosts` |
+| `FICHIERS_JOINTS_SFTP_DOSSIER` | `/API` |
+
+Mise en place, une seule fois :
+
+1. Sur le serveur, en tant que `debian` (l'utilisateur du site) :
+   `ssh-keygen -t ed25519 -f ~/.ssh/satbiblio_nas -N "" -C "satbiblio-site"`.
+2. Sur le NAS : activer le service d'accueil de l'utilisateur et le service
+   SFTP, créer l'utilisateur `satbiblio` avec lecture/écriture sur `API`
+   seulement.
+3. Déposer la clé publique dans `.ssh/authorized_keys` du dossier personnel de
+   `satbiblio`, précédée de `from="<IP du serveur>",restrict`.
+4. Depuis le serveur, se connecter une première fois avec
+   `sftp -i ~/.ssh/satbiblio_nas satbiblio@nas.societearcheotouraine.fr`. Cela
+   enregistre l'empreinte du NAS dans `~/.ssh/known_hosts`. Sans elle, le site
+   refuse de se connecter.
+5. Installer `paramiko` dans le venv (nouvelle dépendance de `pyproject.toml`).
+

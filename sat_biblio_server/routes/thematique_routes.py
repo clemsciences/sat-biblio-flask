@@ -144,8 +144,7 @@ def lire_champs_thematique(donnees, creation):
 
 
 def supprimer_fichiers_sur_disque(fichiers):
-    for fichier in fichiers:
-        fichiers_joints.supprimer(fichier.nom_stockage)
+    fichiers_joints.supprimer_plusieurs(f.nom_stockage for f in fichiers)
 # endregion
 
 
