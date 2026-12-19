@@ -189,7 +189,10 @@ def thematiques():
         motif = f"%{q}%"
         requete = requete.filter(or_(ThematiqueDB.titre.ilike(motif), ThematiqueDB.description.ilike(motif)))
     resultats = requete.order_by(func.lower(ThematiqueDB.titre)).all()
-    return json_result(True, thematiques=[thematique_resume(t) for t in resultats]), 200
+    id_user, droit = id_utilisateur(), droit_courant()
+    return json_result(True, thematiques=[dict(thematique_resume(t),
+                                               peut_modifier=peut_modifier_thematique(t, id_user, droit))
+                                          for t in resultats]), 200
 
 
 @sat_biblio.route("/thematiques/<int:id_>/", methods=["GET", "PUT", "DELETE"])
