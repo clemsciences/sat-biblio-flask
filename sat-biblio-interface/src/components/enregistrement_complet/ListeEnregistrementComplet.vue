@@ -170,23 +170,6 @@
           <BButton @click="clearSearchFields" v-b-tooltip="'Réinitialise les filtres de recherche.'">
             Réinitialiser
           </BButton>
-          <template v-if="connected">
-            <BButton v-if="!sauvegardeOuverte" class="ms-2" variant="outline-primary"
-                     v-b-tooltip="'Garde ces filtres, la page et le tri dans « Mes recherches ».'"
-                     @click="sauvegardeOuverte = true; messageSauvegarde = ''">
-              Enregistrer cette recherche
-            </BButton>
-            <form v-else class="d-inline-flex gap-1 ms-2 mt-1 mt-md-0" @submit.prevent="enregistrerRecherche">
-              <BFormInput v-model="nomRecherche" size="sm" maxlength="200" placeholder="Nom (facultatif)"
-                          aria-label="Nom de la recherche"/>
-              <BButton type="submit" size="sm" variant="primary">OK</BButton>
-              <BButton size="sm" variant="outline-secondary" @click="sauvegardeOuverte = false">Annuler</BButton>
-            </form>
-            <div v-if="messageSauvegarde" class="small mt-1">
-              {{ messageSauvegarde }}
-              <router-link v-if="!erreurSauvegarde" :to="{name: 'mes-recherches'}">Mes recherches</router-link>
-            </div>
-          </template>
           <template #label>
             <IBiInfoCircle v-b-tooltip="'Réinitialise les filtres de recherche.'"
                     variant="dark"/>
@@ -194,9 +177,9 @@
         </BFormGroup>
       </BCol>
     </BRow>
-    <BRow class="my-1">
-      <BCol lg="12">
-        <BFormGroup label="Trier par" label-cols-sm="2" label-align-sm="right" label-size="sm" class="mb-0">
+    <BRow class="my-1 align-items-center">
+      <BCol :lg="connected ? 8 : 12">
+        <BFormGroup label="Trier par" :label-cols-sm="connected ? 3 : 2" label-align-sm="right" label-size="sm" class="mb-0">
           <BFormRadioGroup
               v-model="sortBy"
               :options="sortByOptions"
@@ -204,6 +187,23 @@
               @change="onSortChange"
           ></BFormRadioGroup>
         </BFormGroup>
+      </BCol>
+      <BCol v-if="connected" lg="4" class="d-flex flex-column align-items-lg-end justify-content-center">
+        <BButton v-if="!sauvegardeOuverte"
+                 v-b-tooltip="'Garde ces filtres, la page et le tri dans « Mes recherches ».'"
+                 @click="sauvegardeOuverte = true; messageSauvegarde = ''">
+          Enregistrer cette recherche
+        </BButton>
+        <form v-else class="d-inline-flex gap-1" @submit.prevent="enregistrerRecherche">
+          <BFormInput v-model="nomRecherche" size="sm" maxlength="200" placeholder="Nom (facultatif)"
+                      aria-label="Nom de la recherche"/>
+          <BButton type="submit" size="sm" variant="primary">OK</BButton>
+          <BButton size="sm" variant="outline-secondary" @click="sauvegardeOuverte = false">Annuler</BButton>
+        </form>
+        <div v-if="messageSauvegarde" class="small mt-1">
+          {{ messageSauvegarde }}
+          <router-link v-if="!erreurSauvegarde" :to="{name: 'mes-recherches'}">Mes recherches</router-link>
+        </div>
       </BCol>
     </BRow>
     </div>
