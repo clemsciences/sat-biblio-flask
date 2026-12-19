@@ -108,7 +108,8 @@ export default {
           this.erreur = messageErreur(e, "Impossible de charger les demandes.");
         });
     },
-    ouvrir(item) {
+    ouvrir({item}) {
+      // BTable envoie {item, index, event}.
       this.$router.push({name: "lire-demande-bibliographique", params: {id: item.id}});
     },
   },
