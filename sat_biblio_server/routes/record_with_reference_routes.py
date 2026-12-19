@@ -362,14 +362,18 @@ def book_record_with_reference(id_):
         else:
             return json_result(False), 404
     elif request.method == "PUT":
-        data = request.get_json()
+        data = request.get_json(silent=True)
 
-        if dv.check_enregistrement_complet(data):
+        if isinstance(data, dict) and dv.check_enregistrement_complet(data):
             previous_record_db = Enregistrement2023DB.query.filter_by(id=id_).first()
+            if previous_record_db is None:
+                return json_result(False, "Cet enregistrement n'existe pas."), 404
             previous_reference_db = (ReferenceBibliographiqueLivre2023DB
                                      .query
                                      .filter_by(id=previous_record_db.id_reference)
                                      .first())
+            if previous_reference_db is None:
+                return json_result(False, "La référence de cet enregistrement n'existe pas."), 404
             previous_reference_data = ReferenceBibliographiqueLivre2023.from_db_to_data(previous_reference_db)
             previous_record_data = Enregistrement2023.from_db_to_data(previous_record_db)
             current_reference_db, current_record_db = EnregistrementComplet2023.from_data_to_db(data)
@@ -382,7 +386,8 @@ def book_record_with_reference(id_):
             previous_record_db.aide_a_la_recherche = current_record_db.aide_a_la_recherche
 
             previous_reference_db.authors = current_reference_db.authors
-            previous_reference_db.authors_form = current_reference_db.authors_form
+            if "authors_form" in data:  # absent : on garde la valeur enregistrée
+                previous_reference_db.authors_form = current_reference_db.authors_form or ""
             previous_reference_db.titre = current_reference_db.titre
             previous_reference_db.editeur = current_reference_db.editeur
             previous_reference_db.editeur_normalise = current_reference_db.editeur_normalise
@@ -428,7 +433,7 @@ def book_record_with_reference(id_):
                                                  values=json.dumps(dict(previous=previous_record_data,
                                                                         new=Enregistrement2023.from_db_to_data(previous_record_db))))
             return json_result(True, "Enregistrement correctement mis à jour."), 200
-        return json_result(False, "Echec de la mis à jour de l'enregistrement."), 500
+        return json_result(False, "Echec de la mise à jour de l'enregistrement : données incomplètes."), 400
     return json_result(False, "Echec de la requête."), 404
 
 
