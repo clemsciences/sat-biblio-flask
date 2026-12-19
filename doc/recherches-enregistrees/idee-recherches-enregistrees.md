@@ -1,6 +1,6 @@
 # Recherches enregistrées — idée de fonctionnalité
 
-*Statut : première version développée sur la branche `thematiques` (19 décembre 2026), à valider.*
+*Statut : première version développée sur la branche `thematiques` (19 décembre 2026) ; choix validés le 19 décembre 2026.*
 
 ## Objectif
 
@@ -46,7 +46,7 @@ relancer reviendrait à ouvrir `/catalogue` avec ces mêmes paramètres.
   [thématique](../thematiques/idee-thematiques.md) ?
   - Pour le moment, non.
 
-## Choix faits pendant le développement (à valider)
+## Choix faits pendant le développement (validés)
 
 - **Droits** : tout utilisateur connecté, lecteurs compris.
 - **Enregistrement** : bouton « Enregistrer cette recherche » dans le catalogue,

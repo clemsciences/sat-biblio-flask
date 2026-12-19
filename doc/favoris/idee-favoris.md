@@ -1,6 +1,6 @@
 # Ouvrages favoris — idée de fonctionnalité
 
-*Statut : première version développée sur la branche `thematiques` (19 décembre 2026), à valider.*
+*Statut : première version développée sur la branche `thematiques` (19 décembre 2026) ; choix validés le 19 décembre 2026.*
 
 Voir aussi : [Recherches enregistrées](../recherches-enregistrees/idee-recherches-enregistrees.md),
 une fonctionnalité du même genre.
@@ -38,7 +38,7 @@ favoris lui permet de retrouver facilement les ouvrages qui l'intéressent.
   ou dans les deux ?
   - Dans la fiche d'un ouvrage seulement.
 
-## Choix faits pendant le développement (à valider)
+## Choix faits pendant le développement (validés)
 
 - **Droits** : tout utilisateur connecté, lecteurs compris.
 - **Listes** : un favori peut être dans plusieurs listes. Supprimer une liste ne

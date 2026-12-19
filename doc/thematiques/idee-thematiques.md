@@ -1,6 +1,6 @@
 # Thématiques — idée de fonctionnalité
 
-*Statut : première version développée sur la branche `thematiques` (19 décembre 2026), à valider.*
+*Statut : première version développée sur la branche `thematiques` (19 décembre 2026) ; choix validés le 19 décembre 2026.*
 
 ## Objectif
 
@@ -69,7 +69,7 @@ Fichier * ──── 1 Bénévole (ajouté par)
   privés ?
   - Oui on peut.
 
-## Choix faits pendant le développement (à valider)
+## Choix faits pendant le développement (validés)
 
 - **Modifier une thématique** (titre, description, bénévoles, ouvrages) : ses
   bénévoles et les gestionnaires. Les autres contributeurs la lisent et y

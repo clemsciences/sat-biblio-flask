@@ -1,6 +1,6 @@
 # Demandes bibliographiques — idée de fonctionnalité
 
-*Statut : première version développée sur la branche `thematiques` (19 décembre 2026), à valider.*
+*Statut : première version développée sur la branche `thematiques` (19 décembre 2026) ; choix validés le 19 décembre 2026.*
 
 Voir aussi : [Thématiques](idee-thematiques.md).
 
@@ -56,7 +56,7 @@ Demande bibliographique ──< intéresse >── Thématique          (plusieu
   le plus ?
   - On aura une vue statistique sur les demandes, mais ça ne sera pas fait dans un premier temps.
 
-## Choix faits pendant le développement (à valider)
+## Choix faits pendant le développement (validés)
 
 - **Champs** : objet (obligatoire), dates de réception et de réponse, canal,
   statut facultatif, texte de la demande, texte de la réponse. Le formulaire
