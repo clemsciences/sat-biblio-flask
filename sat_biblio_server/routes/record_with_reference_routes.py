@@ -23,8 +23,8 @@ from sat_biblio_server.database import db, ReferenceBibliographiqueLivre2023DB, 
     Enregistrement2023DB
 from sat_biblio_server.managers.log_manager import LogEventManager
 from sat_biblio_server.routes.utils import get_current_user_id
-from sat_biblio_server.routes import get_pagination, validation_connexion_et_retour_defaut
-from sat_biblio_server.utils import json_result
+from sat_biblio_server.routes import validation_droit_et_retour_defaut, get_pagination, validation_connexion_et_retour_defaut
+from sat_biblio_server.utils import json_result, UserRight
 from sat_biblio_server.data.dublin_core import from_data_to_dublin_core, dublin_core_dict_to_xml
 from flask import Response
 from sat_biblio_server.limiter import limiter, EXPORT_LIMIT
@@ -217,6 +217,7 @@ class RecordWithReferenceHelper:
 # region enregistrement
 @sat_biblio.route("/book-records-with-reference/", methods=["GET", "POST"])
 @validation_connexion_et_retour_defaut("email", ["POST", "PUT"])
+@validation_droit_et_retour_defaut(UserRight.editeur, ["POST", "PUT"])
 def book_records_with_reference():
     if request.method == "POST":
         data = request.get_json()
@@ -320,6 +321,7 @@ def book_records_with_reference_export():
 
 @sat_biblio.route("/book-records-with-reference/<int:id_>/", methods=["GET", "DELETE", "PUT"])
 @validation_connexion_et_retour_defaut("email", ["DELETE", "PUT"])
+@validation_droit_et_retour_defaut(UserRight.editeur, ["DELETE", "PUT"])
 def book_record_with_reference(id_):
     if request.method == "GET":
         # TODO valide?

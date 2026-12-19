@@ -16,8 +16,8 @@ from sat_biblio_server.data.models_2023 import ReferenceBibliographiqueLivre2023
     EmpruntLivre
 from sat_biblio_server import sat_biblio
 from sat_biblio_server.database import db, ReferenceBibliographiqueLivre2023DB
-from sat_biblio_server.routes import validation_connexion_et_retour_defaut
-from sat_biblio_server.utils import json_result
+from sat_biblio_server.routes import validation_droit_et_retour_defaut, validation_connexion_et_retour_defaut
+from sat_biblio_server.utils import json_result, UserRight
 import sat_biblio_server.data.validation as dv
 
 __author__ = ["Clément Besnier <clem@clementbesnier.fr>", ]
@@ -48,6 +48,7 @@ class ReferenceHelper:
 # region références
 @sat_biblio.route("/book-references/", methods=["GET", "POST"])
 @validation_connexion_et_retour_defaut("email", ["POST"])
+@validation_droit_et_retour_defaut(UserRight.editeur, ["POST"])
 def book_references():
     if request.method == "POST":
         data = request.get_json()
@@ -112,6 +113,7 @@ CHAMPS_MISE_A_JOUR_REFERENCE = ("auteurs", "titre", "lieu_edition", "editeur", "
 
 @sat_biblio.route("/book-references/<int:id_>/", methods=["GET", "PUT", "DELETE"])
 @validation_connexion_et_retour_defaut("email", ["PUT", "DELETE"])
+@validation_droit_et_retour_defaut(UserRight.editeur, ["PUT", "DELETE"])
 def book_reference(id_):
     if request.method == "GET":
         ref_livre_db = ReferenceBibliographiqueLivre2023.from_id_to_db(id_)
