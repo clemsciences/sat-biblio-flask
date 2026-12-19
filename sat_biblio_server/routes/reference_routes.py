@@ -106,6 +106,10 @@ def book_references():
         return json_result(True, references=references, total=total, filtered_total=filtered_total), 200
 
 
+# Champs que PUT /book-references/<id>/ lit sans valeur par défaut.
+CHAMPS_MISE_A_JOUR_REFERENCE = ("auteurs", "titre", "lieu_edition", "editeur", "annee", "nb_page")
+
+
 @sat_biblio.route("/book-references/<int:id_>/", methods=["GET", "PUT", "DELETE"])
 @validation_connexion_et_retour_defaut("email", ["PUT", "DELETE"])
 def book_reference(id_):
@@ -127,14 +131,18 @@ def book_reference(id_):
                 return json_result(False), 404
         return json_result(False), 404
     elif request.method == "PUT":
-        data = request.get_json()
+        data = request.get_json(silent=True)
+        if not isinstance(data, dict) or any(champ not in data for champ in CHAMPS_MISE_A_JOUR_REFERENCE) \
+                or not isinstance(data["auteurs"], list):
+            return json_result(False, "Données incomplètes : il faut les auteurs, le titre, le lieu d'édition, "
+                                      "l'éditeur, l'année et le nombre de pages."), 400
         ref_biblio_db = ReferenceBibliographiqueLivre2023.from_id_to_db(id_)
         if ref_biblio_db:
             previous_value = ReferenceBibliographiqueLivre2023.from_db_to_data(ref_biblio_db)
 
             auteurs_db = []
             for auteur in data["auteurs"]:
-                if "value" in auteur:
+                if isinstance(auteur, dict) and "value" in auteur:
                     author_db = Author2023.from_id_to_db(auteur["value"])
                     if author_db:
                         auteurs_db.append(author_db)
