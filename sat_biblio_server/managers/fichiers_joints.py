@@ -152,11 +152,22 @@ class StockageSFTP:
                            channel_timeout=self.delai, allow_agent=False, look_for_keys=False)
             sftp = client.open_sftp()
             sftp.get_channel().settimeout(self.delai)
+            self._creer_dossier(sftp)
         except (paramiko.SSHException, OSError, socket.timeout) as e:
             client.close()
             raise StockageIndisponible(f"{type(e).__name__}: {e}") from e
         self._client, self._sftp = client, sftp
         return self
+
+    def _creer_dossier(self, sftp):
+        """Crée le dossier et ses parents s'il le faut (le dossier partagé, lui, doit exister)."""
+        chemin = ""
+        for partie in self.dossier.strip("/").split("/"):
+            chemin += "/" + partie
+            try:
+                sftp.stat(chemin)
+            except FileNotFoundError:
+                sftp.mkdir(chemin)
 
     def __exit__(self, *exc):
         try:

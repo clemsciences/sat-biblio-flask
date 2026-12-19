@@ -101,7 +101,9 @@ Fichier * ──── 1 Bénévole (ajouté par)
 Décidé le 19 décembre 2026. Les fichiers joints (notes de thématique et demandes
 bibliographiques) sont rangés sur le NAS de la SAT, un Synology DS220+ joignable
 à l'adresse `nas.societearcheotouraine.fr`. Le site y accède par SFTP (port 22)
-avec une clé SSH réservée à cet usage, dans le dossier partagé `API`.
+avec une clé SSH réservée à cet usage, dans le dossier
+`sat-biblio/fichiers-joints` du dossier partagé `API`. Le site crée ces
+dossiers s'ils n'existent pas.
 
 Le site ne monte pas le dossier du NAS : il ouvre une connexion SFTP à chaque
 envoi, ouverture ou suppression de fichier. Si le NAS ne répond pas (délai de
@@ -121,7 +123,7 @@ d'environnement du même nom) :
 | `FICHIERS_JOINTS_SFTP_UTILISATEUR` | `satbiblio` |
 | `FICHIERS_JOINTS_SFTP_CLE` | `~/.ssh/satbiblio_nas` |
 | `FICHIERS_JOINTS_SFTP_KNOWN_HOSTS` | `~/.ssh/known_hosts` |
-| `FICHIERS_JOINTS_SFTP_DOSSIER` | `/API` |
+| `FICHIERS_JOINTS_SFTP_DOSSIER` | `/API/sat-biblio/fichiers-joints` |
 
 Mise en place, une seule fois :
 

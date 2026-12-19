@@ -39,7 +39,7 @@ class Config:
     FICHIERS_JOINTS_SFTP_UTILISATEUR = os.environ.get("FICHIERS_JOINTS_SFTP_UTILISATEUR") or "satbiblio"
     FICHIERS_JOINTS_SFTP_CLE = os.environ.get("FICHIERS_JOINTS_SFTP_CLE") or "~/.ssh/satbiblio_nas"
     FICHIERS_JOINTS_SFTP_KNOWN_HOSTS = os.environ.get("FICHIERS_JOINTS_SFTP_KNOWN_HOSTS") or "~/.ssh/known_hosts"
-    FICHIERS_JOINTS_SFTP_DOSSIER = os.environ.get("FICHIERS_JOINTS_SFTP_DOSSIER") or "/API"
+    FICHIERS_JOINTS_SFTP_DOSSIER = os.environ.get("FICHIERS_JOINTS_SFTP_DOSSIER") or "/API/sat-biblio/fichiers-joints"
     FICHIERS_JOINTS_DIR = os.environ.get("FICHIERS_JOINTS_DIR") or os.path.join(
         os.environ.get("DATA_DIR", "/var/www/satbiblio.clementbesnier.eu/server"), "fichiers_joints")
     UPLOAD_CATALOGUE_FOLDER = "catalogues"
