@@ -28,6 +28,21 @@ from sat_biblio_server.utils import UserRight
 
 # region auteur
 
+TAILLE_MAX_BIOGRAPHIE = 10000
+
+
+def biographie_invalide(data):
+    """Message d'erreur si la biographie envoyée n'est pas acceptable, sinon None (absente : acceptée)."""
+    biographie = data.get("biography")
+    if biographie is None:
+        return None
+    if not isinstance(biographie, str):
+        return "La biographie doit être un texte."
+    if len(biographie) > TAILLE_MAX_BIOGRAPHIE:
+        return f"La biographie ne doit pas dépasser {TAILLE_MAX_BIOGRAPHIE} caractères."
+    return None
+
+
 # @sat_biblio.route("/api/auteur/creer", methods=["POST"])
 @sat_biblio.route("/authors/", methods=["POST", "GET"])
 @validation_connexion_et_retour_defaut("email", ["POST"])
@@ -89,6 +104,8 @@ def authors_():
     elif request.method == "POST":
         data = request.get_json()
 
+        if isinstance(data, dict) and biographie_invalide(data):
+            return json_result(False, biographie_invalide(data)), 400
         if dv.check_author(data):
             author_exists = Author2023DB.query.filter_by(first_name=data["first_name"],
                                                      family_name=data["family_name"]).first()
@@ -130,10 +147,14 @@ def author_(id_):
         data = request.get_json()
         author = Author2023DB.query.filter_by(id=id_).first()
         previous_value = Author2023.from_db_to_data(author)
+        if isinstance(data, dict) and biographie_invalide(data):
+            return json_result(False, biographie_invalide(data)), 400
         if validation.check_author(data):
 
             author.first_name = data["first_name"]
             author.family_name = data["family_name"]
+            if "biography" in data:  # absente : on garde la biographie enregistrée
+                author.biography = (data["biography"] or "").strip()
             db.session.commit()
             LogEventManager(db).add_update_event(id_, get_current_user_id(), Author2023DB.__tablename__,
                                                  values=json.dumps(dict(previous=previous_value, new=data)))
@@ -295,6 +316,10 @@ def merge_authors():
         if ref not in author_keep.reference_biblio_livres:
             author_keep.reference_biblio_livres.append(ref)
         author_delete.reference_biblio_livres.remove(ref)
+
+    # L'auteur gardé conserve sa biographie ; s'il n'en a pas, il reprend celle de l'autre.
+    if not (author_keep.biography or "").strip() and (author_delete.biography or "").strip():
+        author_keep.biography = author_delete.biography
 
     db.session.commit()
 

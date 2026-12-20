@@ -13,6 +13,7 @@ export class Author {
         this.family_name = '';
         this.valide = false;
         this.ark_name = "";
+        this.biography = "";
     }
 
     cleaned() {
@@ -21,6 +22,7 @@ export class Author {
             family_name: this.family_name.trim(),
             valide: this.valide,
             ark_name: this.ark_name,
+            biography: (this.biography || "").trim(),
         }
     }
 }
