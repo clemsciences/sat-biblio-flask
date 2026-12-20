@@ -1,7 +1,7 @@
 """Thématiques, demandes bibliographiques, fichiers joints, favoris et recherches enregistrées
 
 Revision ID: c4e7a9d2b318
-Revises: 782850bf1513
+Revises: 6905629ffda0
 Create Date: 2026-12-19 12:00:00
 
 Migration écrite à la main : elle ne crée que de nouvelles tables.
@@ -13,7 +13,7 @@ import sqlalchemy as sa
 
 # revision identifiers, used by Alembic.
 revision = 'c4e7a9d2b318'
-down_revision = '782850bf1513'
+down_revision = '6905629ffda0'
 branch_labels = None
 depends_on = None
 

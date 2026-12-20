@@ -1,7 +1,7 @@
 """
 La migration c4e7a9d2b318 crée exactement les tables des modèles, et s'annule proprement.
 
-Elle part d'une base au niveau de la révision précédente (782850bf1513), simulée
+Elle part d'une base au niveau de la révision précédente (6905629ffda0), simulée
 en créant toutes les tables puis en retirant celles de la migration.
 """
 import os
@@ -33,10 +33,10 @@ def test_aller_retour(tmp_path):
         for table in NOUVELLES_TABLES:
             db.session.execute(db.text(f'DROP TABLE "{table}"'))
         db.session.commit()
-        stamp(directory=MIGRATIONS, revision="782850bf1513")
+        stamp(directory=MIGRATIONS, revision="6905629ffda0")
 
         upgrade(directory=MIGRATIONS, revision="c4e7a9d2b318")
-        downgrade(directory=MIGRATIONS, revision="782850bf1513")
+        downgrade(directory=MIGRATIONS, revision="6905629ffda0")
         with db.engine.connect() as connexion:
             tables = set(db.inspect(connexion).get_table_names())
         assert not tables & set(NOUVELLES_TABLES)
