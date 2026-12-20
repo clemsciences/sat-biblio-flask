@@ -32,6 +32,11 @@ class Config:
     SECRET_KEY = secret_key
 
     UPLOAD_FOLDER = "uploads"
+    # Fichiers joints aux notes de thématique et aux demandes bibliographiques.
+    # En production, les fichiers vont sur le NAS par SFTP (voir config/production.py).
+    FICHIERS_JOINTS_STOCKAGE = os.environ.get("FICHIERS_JOINTS_STOCKAGE") or "local"
+    FICHIERS_JOINTS_DIR = os.environ.get("FICHIERS_JOINTS_DIR") or os.path.join(
+        os.path.dirname(__file__), "../fichiers_joints")
     UPLOAD_CATALOGUES_FOLDER = "catalogues"
     ALLOWED_IMPORT_EXTENSIONS = {"csv", "xslx"}
     MAX_CONTENT_LENGTH = 64_000_000

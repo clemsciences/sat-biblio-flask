@@ -55,6 +55,14 @@ import ListeEnregistrementComplet from "./components/enregistrement_complet/List
 import SatSubscription from "@/components/societaire/SatSubscription.vue";
 import MergeAuthors from "@/components/admin/MergeAuthors.vue";
 import MergePublishers from "@/components/admin/MergePublishers.vue";
+import ListeThematiques from "@/components/thematiques/ListeThematiques.vue";
+import LireThematique from "@/components/thematiques/LireThematique.vue";
+import ListeDemandes from "@/components/demandes/ListeDemandes.vue";
+import LireDemande from "@/components/demandes/LireDemande.vue";
+import MesFavoris from "@/components/espace_personnel/MesFavoris.vue";
+import MesListesFavoris from "@/components/espace_personnel/MesListesFavoris.vue";
+import LireListeFavoris from "@/components/espace_personnel/LireListeFavoris.vue";
+import MesRecherches from "@/components/espace_personnel/MesRecherches.vue";
 
 const router = createRouter({
     history: createWebHistory(),
@@ -289,6 +297,64 @@ const router = createRouter({
             component: LireEnregistrementComplet,
             meta: {needAuth: false, reachableFrom: rights.lecteur}
         },
+        // region thématiques et demandes bibliographiques : contributeurs et au-delà
+        {
+            name: "liste-thematiques",
+            path: '/thematiques',
+            component: ListeThematiques,
+            meta: {needAuth: true, reachableFrom: rights.contributeur}
+        },
+        {
+            name: "lire-thematique",
+            path: '/thematiques/:id',
+            component: LireThematique,
+            meta: {needAuth: true, reachableFrom: rights.contributeur}
+        },
+        {
+            name: "liste-demandes-bibliographiques",
+            path: '/demandes-bibliographiques',
+            component: ListeDemandes,
+            meta: {needAuth: true, reachableFrom: rights.contributeur}
+        },
+        {
+            name: "creer-demande-bibliographique",
+            path: '/demandes-bibliographiques/creer',
+            component: LireDemande,
+            meta: {needAuth: true, reachableFrom: rights.contributeur}
+        },
+        {
+            name: "lire-demande-bibliographique",
+            path: '/demandes-bibliographiques/:id(\\d+)',
+            component: LireDemande,
+            meta: {needAuth: true, reachableFrom: rights.contributeur}
+        },
+        // endregion
+        // region espace personnel : tout utilisateur connecté
+        {
+            name: "mes-favoris",
+            path: '/mes-favoris',
+            component: MesFavoris,
+            meta: {needAuth: true, reachableFrom: rights.lecteur}
+        },
+        {
+            name: "mes-listes-de-favoris",
+            path: '/mes-listes-de-favoris',
+            component: MesListesFavoris,
+            meta: {needAuth: true, reachableFrom: rights.lecteur}
+        },
+        {
+            name: "lire-liste-de-favoris",
+            path: '/mes-listes-de-favoris/:id(\\d+)',
+            component: LireListeFavoris,
+            meta: {needAuth: true, reachableFrom: rights.lecteur}
+        },
+        {
+            name: "mes-recherches",
+            path: '/mes-recherches',
+            component: MesRecherches,
+            meta: {needAuth: true, reachableFrom: rights.lecteur}
+        },
+        // endregion
         {
             name: "statistiques",
             path: '/statistiques',

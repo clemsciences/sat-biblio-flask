@@ -40,7 +40,11 @@ dependencies = [
     "sat-biblio-referencement @ git+https://github.com/clemsciences/sat-biblio-referencement.git",
     "flask-login @ git+https://github.com/maxcountryman/flask-login.git@7d98a49bc38d0849367b348bfe37a2b689323419",
     "fpdf2>=2.9.0",
+    "paramiko>=3.4",
 ]
+
+[project.optional-dependencies]
+test = ["pytest"]
 
 [project.urls]
 Homepage = "https://github.com/clemsciences/sat-biblio-flask"
@@ -57,3 +61,7 @@ version = {file = "version.txt"}
 
 [tool.setuptools.exclude-package-data]
 "*" = ["doc", "sat-biblio-interface", "static"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+filterwarnings = ["ignore::DeprecationWarning"]

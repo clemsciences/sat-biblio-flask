@@ -2,7 +2,9 @@
   <BContainer>
     <AppTitle title="Enregistrement" info=""/>
 
-    <div class="d-flex justify-content-end mb-3">
+    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+      <BoutonFavori v-if="connected" :id-enregistrement="recordId"/>
+      <span v-else></span>
       <BDropdown right text="Télécharger le Dublin Core" variant="primary">
         <BDropdownItem @click="downloadDublinCore('json')">JSON</BDropdownItem>
         <BDropdownItem @click="downloadDublinCore('xml')">XML</BDropdownItem>
@@ -12,6 +14,8 @@
     <BContainer class="mb-3">
       <ReferenceLivrePrettyView :reference="reference"/>
     </BContainer>
+
+    <LiensOuvrage v-if="canContribute" :id-enregistrement="recordId" class="mb-3"/>
 
     <EnregistrementCompletFormulaire
         :record-with-reference="bookRecordWithReference"
@@ -47,10 +51,12 @@ import {retrieveBookRecordWithReference, updateBookRecordWithReference} from "@/
 import {mapState} from "vuex";
 import {canEdit} from "@/services/rights";
 import ReferenceLivrePrettyView from "@/components/reference_livre/ReferenceLivrePrettyView.vue";
+import BoutonFavori from "@/components/espace_personnel/BoutonFavori.vue";
+import LiensOuvrage from "@/components/thematiques/LiensOuvrage.vue";
 
 export default {
   name: "LireEnregistrementComplet",
-  components: {ReferenceLivrePrettyView, EnregistrementCompletFormulaire, AppTitle},
+  components: {ReferenceLivrePrettyView, EnregistrementCompletFormulaire, AppTitle, BoutonFavori, LiensOuvrage},
   data() {
     return {
       bookRecordWithReference: new BookRecordWithReference(),
@@ -167,6 +173,9 @@ export default {
       ...mapState(["connected", "connectionInfo"]),
       canManage() {
         return this.$store.getters.canManage;
+      },
+      canContribute() {
+        return this.connected && this.$store.getters.canContribute;
       },
       canModify: function() {
         return this.connected && canEdit(this.connectionInfo.right);

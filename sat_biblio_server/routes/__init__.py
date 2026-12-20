@@ -36,3 +36,7 @@ from sat_biblio_server.routes.sat_subscription_routes import *
 from sat_biblio_server.routes.statistics_routes import *
 from sat_biblio_server.routes.csp_routes import *
 from sat_biblio_server.routes.publisher_routes import *
+from sat_biblio_server.routes.thematique_routes import *
+from sat_biblio_server.routes.demande_bibliographique_routes import *
+from sat_biblio_server.routes.fichier_joint_routes import *
+from sat_biblio_server.routes.espace_personnel_routes import *
