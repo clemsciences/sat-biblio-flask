@@ -73,6 +73,24 @@ ansible-playbook -i inventory.ini rebuild-web-sites.yaml -k
 
 **Pagination** — `routes/utils.py` `get_pagination(request)` returns `(n_page, size, sort_by, sort_desc)` from query params; used uniformly by list endpoints.
 
+**Bulletin full-text search** — `routes/bulletin_routes.py` exposes `/bulletins/…` over a
+Meilisearch index of the OCR corpus in `gallica/`. The index is built offline by
+`gallica/build_corpus.py` + `gallica/index_meilisearch.py`; the Flask side only proxies
+queries (`services/meili.py`) and formats citations (`data/citation.py`). All routes require
+authentication. Full description in `gallica/README-RECHERCHE.md`.
+
+Rights on the bulletin data (see `gallica/RIGHTS.md`): since 21 November 2026 the BnF (orally)
+and the SAT, as publisher, agree that data drawn from the bulletins may be shared beyond the
+circle of volunteers. Before sharing anything publicly, keep in mind what is still pending or
+restricted:
+- the BnF agreement is not yet in writing, and the SAT decision is not yet recorded;
+- authors' rights: without a transfer of rights to the SAT, texts by authors who died less than
+  70 years ago may only be quoted briefly, with the author's name and the reference;
+- personal data: the member lists and members' addresses printed in the bulletins must never be
+  shown or shared. The OCR texts are therefore not in this repository: `gallica/textes/` is a
+  clone of the private repository `clemsciences/sat-bulletins`, and `gallica/build_corpus.py`
+  masks the member lists when it builds the search index.
+
 **All JSON responses** use the helper `json_result(success: bool, message="", **data)` from `sat_biblio_server/utils.py`.
 
 ### Frontend
@@ -94,6 +112,7 @@ ansible-playbook -i inventory.ini rebuild-web-sites.yaml -k
 - `catalogue` / `enregistrement-complet` — combined view of reference + record
 - `emprunt` — book loan/borrowing
 - `import` / `export` — bulk data operations
+- `bulletins` — full-text search in the digitised bulletins (`/bulletins/recherche`)
 
 ## Notes
 

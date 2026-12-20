@@ -1,0 +1,100 @@
+# Toponymes hors Indre-et-Loire fréquemment cités par les bulletins.
+# Graine : lieux d'édition de sat_biblio_server/data/gazetteer.py, complétée à la main
+# par les repères régionaux et les pays voisins.
+Allemagne
+Amboise
+Amiens
+Amsterdam
+Angers
+Angleterre
+Anjou
+Aquitaine
+Auvergne
+Ballan-Miré
+Berry
+Blois
+Bléré
+Blésois
+Bordeaux
+Bourges
+Bourgogne
+Bourgueil
+Bretagne
+Bruxelles
+Buzançais
+Caen
+Chambray
+Chambray-lès-Tours
+Champagne
+Chartres
+Chauvigny
+Chemillé-sur-Indrois
+Cher
+Chinon
+Cholet
+Châteauroux
+Clermont-Ferrand
+Colmar
+Dijon
+Espagne
+Flandre
+Fontenay-le-Comte
+Gascogne
+Genève
+Grenoble
+Indre
+Indre-et-Loire
+Issoudun
+Italie
+Joué-lès-Tours
+La Crèche
+La Flèche
+La Pierre-qui-Vire
+La Riche
+Langeais
+Languedoc
+Laval
+Le Mans
+Lille
+Loches
+Loir-et-Cher
+Loire
+Londres
+Loudun
+Lyon
+Maine-et-Loire
+Marseille
+Maulévrier
+Mayenne
+Montreuil-Bellay
+Montrichard
+Monts
+Nancy
+Nantes
+Niort
+Nogent-le-Rotrou
+Normandie
+Orléanais
+Orléans
+Paris
+Poitiers
+Poitou
+Provence
+Rennes
+Roanne
+Rome
+Rouen
+Saint-Avertin
+Saint-Cyr-sur-Loire
+Sarthe
+Saumur
+Sologne
+Strasbourg
+Toulouse
+Touraine
+Tours
+Val de Loire
+Vendée
+Vendôme
+Vienne
+Île-de-France
