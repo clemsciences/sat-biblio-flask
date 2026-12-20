@@ -72,6 +72,7 @@ class Author2023DB(db.Model):
                                               back_populates="authors")
     # permanent_link = db.Column(db.String(128))
     ark_name = db.Column(db.String(128), default="")
+    biography = db.Column(db.Text, nullable=False, default="", server_default="")
 
     def __str__(self):
         return f"{self.first_name} {self.family_name}"

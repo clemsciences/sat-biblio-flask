@@ -8,7 +8,8 @@
         :on-submit="onSubmit"
         :message="message"
         @update:first_name="auteur.first_name = $event"
-        @update:family_name="auteur.family_name = $event"/>
+        @update:family_name="auteur.family_name = $event"
+        @update:biography="auteur.biography = $event"/>
 
 <!--    <AuthorCheck v-model="auteur" :disabled="false"/>-->
 
