@@ -1,7 +1,7 @@
 """Fonds privés : tables FondsPrive, ElementFondsPrive et Revision
 
 Revision ID: 3c8f1a2d9e47
-Revises: 7b2e4c91d5a3
+Revises: 782850bf1513
 Create Date: 2026-11-28 12:00:00
 
 Migration écrite à la main : elle ne crée que les nouvelles tables, sans
@@ -13,7 +13,7 @@ import sqlalchemy as sa
 
 # revision identifiers, used by Alembic.
 revision = '3c8f1a2d9e47'
-down_revision = '7b2e4c91d5a3'
+down_revision = '782850bf1513'
 branch_labels = None
 depends_on = None
 
