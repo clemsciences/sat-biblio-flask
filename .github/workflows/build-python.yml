@@ -22,6 +22,18 @@ jobs:
           python -m pip install -U pip
           python -m pip install -U build
 
+      - name: Install the package with test dependencies
+        run: |
+          python -m pip install -e ".[test]"
+
+      - name: Run API tests
+        run: |
+          # Secrets factices : la configuration de développement les lit au démarrage.
+          for f in email_address mail_password secret_key jwt_secret_key; do
+            echo "ci-$f" > "sat_biblio_server/config/$f"
+          done
+          python -m pytest -q
+
       - name: Build package (wheel + sdist)
         run: |
           python -m build

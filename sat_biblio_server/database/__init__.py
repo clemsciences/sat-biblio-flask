@@ -9,3 +9,6 @@ from .books_2023 import Author2023DB, EmpruntLivre2023DB, Enregistrement2023DB, 
 from .users import UserDB
 from .imports import ImportDB, ImportedItemsDB
 from .events import LogEventDB, EventEnum
+from .thematiques import ThematiqueDB, BenevoleThematique, EnregistrementThematiqueDB, NoteThematiqueDB, \
+    DemandeBibliographiqueDB, EnregistrementDemandeDB, DemandeThematiqueDB, FichierJointDB
+from .espace_personnel import RechercheEnregistreeDB, FavoriDB, ListeFavorisDB, FavoriDansListe

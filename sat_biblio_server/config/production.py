@@ -30,6 +30,18 @@ class Config:
     SECRET_KEY = secret_key
 
     UPLOAD_FOLDER = os.environ.get("UPLOAD_DIR") or "uploads"
+    # Fichiers joints aux notes de thématique et aux demandes bibliographiques.
+    # En production, sur le NAS de la SAT (dossier partagé « API ») par SFTP : voir
+    # managers/fichiers_joints.py. FICHIERS_JOINTS_STOCKAGE=local garde le dossier ci-dessous.
+    FICHIERS_JOINTS_STOCKAGE = os.environ.get("FICHIERS_JOINTS_STOCKAGE") or "sftp"
+    FICHIERS_JOINTS_SFTP_HOTE = os.environ.get("FICHIERS_JOINTS_SFTP_HOTE") or "nas.societearcheotouraine.fr"
+    FICHIERS_JOINTS_SFTP_PORT = int(os.environ.get("FICHIERS_JOINTS_SFTP_PORT") or 22)
+    FICHIERS_JOINTS_SFTP_UTILISATEUR = os.environ.get("FICHIERS_JOINTS_SFTP_UTILISATEUR") or "satbiblio"
+    FICHIERS_JOINTS_SFTP_CLE = os.environ.get("FICHIERS_JOINTS_SFTP_CLE") or "~/.ssh/satbiblio_nas"
+    FICHIERS_JOINTS_SFTP_KNOWN_HOSTS = os.environ.get("FICHIERS_JOINTS_SFTP_KNOWN_HOSTS") or "~/.ssh/known_hosts"
+    FICHIERS_JOINTS_SFTP_DOSSIER = os.environ.get("FICHIERS_JOINTS_SFTP_DOSSIER") or "/API/sat-biblio/fichiers-joints"
+    FICHIERS_JOINTS_DIR = os.environ.get("FICHIERS_JOINTS_DIR") or os.path.join(
+        os.environ.get("DATA_DIR", "/var/www/satbiblio.clementbesnier.eu/server"), "fichiers_joints")
     UPLOAD_CATALOGUE_FOLDER = "catalogues"
     ALLOWED_IMPORT_EXTENSIONS = {"csv", "xslx"}
     MAX_CONTENT_LENGTH = 64_000_000
