@@ -4,7 +4,7 @@ Revision ID: 6905629ffda0
 Revises: 782850bf1513
 Create Date: 2026-12-20
 
-Trois écarts relevés sur la base de développement (et sans doute en production),
+Écarts relevés sur la base de développement (et sans doute en production),
 laissés par d'anciennes migrations :
 
 - une table temporaire vide, _alembic_tmp_ReferenceBibliographiqueLivre2023,
@@ -13,7 +13,11 @@ laissés par d'anciennes migrations :
   élargi au type du modèle (SQLite ne vérifiait pas la longueur, rien n'est perdu) ;
 - ReferenceBibliographiqueLivre2023.authors_form nullable alors que le modèle
   l'interdit : les NULL deviennent "" (la valeur par défaut du modèle), puis
-  la colonne passe en NOT NULL.
+  la colonne passe en NOT NULL ;
+- AUTOINCREMENT absent de tables où le modèle le demande (User, et Author2023
+  quand la migration de la biographie l'a reconstruite) : sans lui, SQLite peut
+  réattribuer l'identifiant de la dernière ligne supprimée. Les tables concernées
+  sont reconstruites avec AUTOINCREMENT ; données et identifiants sont conservés.
 
 Chaque étape ne fait rien si la base est déjà en ordre.
 """
@@ -29,6 +33,10 @@ depends_on = None
 
 TABLE_TEMPORAIRE = "_alembic_tmp_ReferenceBibliographiqueLivre2023"
 TYPES_EVENEMENT = ("create", "delete", "update", "login_failure")
+# Tables déclarées avec sqlite_autoincrement dans les modèles
+TABLES_AUTOINCREMENT = ("Author", "Author2023", "EmpruntLivre", "EmpruntLivre2023", "Enregistrement",
+                        "Enregistrement2023", "Import", "ImportedItems", "ReferenceBibliographiqueLivre",
+                        "ReferenceBibliographiqueLivre2023", "User")
 
 
 def _colonne(table, nom):
@@ -36,6 +44,12 @@ def _colonne(table, nom):
         if colonne["name"] == nom:
             return colonne
     return None
+
+
+def _a_autoincrement(table):
+    sql = op.get_bind().execute(sa.text("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = :nom"),
+                                {"nom": table}).scalar()
+    return sql is None or "AUTOINCREMENT" in sql.upper()
 
 
 def upgrade():
@@ -54,8 +68,17 @@ def upgrade():
     authors_form = _colonne("ReferenceBibliographiqueLivre2023", "authors_form")
     if authors_form is not None and authors_form["nullable"]:
         op.execute('UPDATE "ReferenceBibliographiqueLivre2023" SET authors_form = \'\' WHERE authors_form IS NULL')
-        with op.batch_alter_table("ReferenceBibliographiqueLivre2023", schema=None) as batch_op:
+        # La reconstruction de la table perdrait AUTOINCREMENT (demandé par le modèle) :
+        # sans lui, SQLite pourrait réattribuer l'identifiant d'une référence supprimée.
+        with op.batch_alter_table("ReferenceBibliographiqueLivre2023", schema=None,
+                                  table_kwargs={"sqlite_autoincrement": True}) as batch_op:
             batch_op.alter_column("authors_form", existing_type=sa.VARCHAR(length=1024), nullable=False)
+
+    for table in TABLES_AUTOINCREMENT:
+        if not _a_autoincrement(table):
+            with op.batch_alter_table(table, schema=None, recreate="always",
+                                      table_kwargs={"sqlite_autoincrement": True}):
+                pass
 
 
 def downgrade():
