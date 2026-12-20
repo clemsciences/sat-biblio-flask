@@ -51,6 +51,7 @@ class Author2023:
         self.first_name = kwargs.get("first_name", "")
         self.family_name = kwargs.get("family_name", "")
         self.ark_name = kwargs.get("ark_name", "")
+        self.biography = kwargs.get("biography", "")
 
     def __str__(self):
         return f"{self.first_name} {self.family_name}"
@@ -66,7 +67,8 @@ class Author2023:
                 family_name=author_db.family_name,
                 id=author_db.id,
                 valide=author_db.valide,
-                ark_name=author_db.ark_name
+                ark_name=author_db.ark_name,
+                biography=author_db.biography or "",
             )
         else:
             return {}
@@ -86,6 +88,8 @@ class Author2023:
             author_db.ark_name = author["ark_name"]
         else:
             author_db.valide = False
+        if "biography" in author:
+            author_db.biography = (author["biography"] or "").strip()
         return author_db
 
     @staticmethod

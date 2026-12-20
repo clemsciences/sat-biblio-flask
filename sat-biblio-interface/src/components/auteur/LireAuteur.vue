@@ -18,6 +18,7 @@
             :disabled="!canModify"
             @update:first_name="auteur.first_name = $event"
             @update:family_name="auteur.family_name = $event"
+            @update:biography="auteur.biography = $event"
         />
       <ArkInput :ark-name="auteur.ark_name"/>
       <BButton class="my-3" v-if="canModify" @click="showSuppressionModal = true" :disabled="!canModify">Supprimer</BButton>
@@ -85,6 +86,7 @@ export default {
             this.auteur.family_name = response.data.author.family_name;
             this.auteur.valide = response.data.author.valide;
             this.auteur.ark_name = response.data.author.ark_name;
+            this.auteur.biography = response.data.author.biography || "";
           } else {
             console.log("erreur de récupération de l'auteur");
           }
@@ -93,7 +95,7 @@ export default {
     },
     updateAuthor: function() {
       // const formData = {first_name: this.first_name, family_name: this.family_name};
-      updateAuthor(this.$route.params.id, this.auteur, this.$store.state.connectionInfo.token).then(
+      updateAuthor(this.$route.params.id, this.auteur.cleaned(), this.$store.state.connectionInfo.token).then(
         (response) => {
           if(response.data.success) {
             console.log("modifications enregistrées");
