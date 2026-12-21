@@ -285,7 +285,8 @@ class EmpruntLivre2023DB(db.Model):
 
     commentaire = db.Column(db.String())
     emprunte = db.Column(db.Boolean, default=True)
-    date_emprunt = db.Column(db.Date, default=datetime.datetime.now())
+    # La fonction, pas son résultat : sinon la date est figée au démarrage du serveur.
+    date_emprunt = db.Column(db.Date, default=datetime.date.today)
     date_retour_prevu = db.Column(db.Date)
     date_retour_reel = db.Column(db.Date)
     rendu = db.Column(db.Boolean)
