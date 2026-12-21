@@ -119,9 +119,11 @@ class BorrowingsHelper:
 
 
 # region borrowing
+# Les emprunts nomment l'emprunteur et donnent son e-mail : réservés aux
+# gestionnaires, en lecture comme en écriture.
 @sat_biblio.route("/borrowings/", methods=["POST", "GET"])
-@validation_connexion_et_retour_defaut("email", ["POST"])
-@validation_droit_et_retour_defaut(UserRight.gestionnaire, ["POST"])
+@validation_connexion_et_retour_defaut("email", ["GET", "POST"])
+@validation_droit_et_retour_defaut(UserRight.gestionnaire, ["GET", "POST"])
 def borrowings():
     if request.method == "GET":
         n_page, size, sort_by, sort_desc = get_pagination(request)
@@ -242,7 +244,8 @@ def borrowings():
 
 
 @sat_biblio.route("/borrowings/<int:id_>/", methods=["GET", "DELETE", "PUT"])
-@validation_connexion_et_retour_defaut("email", ["DELETE", "PUT"])
+@validation_connexion_et_retour_defaut("email", ["GET", "DELETE", "PUT"])
+@validation_droit_et_retour_defaut(UserRight.gestionnaire, ["GET", "DELETE", "PUT"])
 def borrowing(id_: int):
     """
 
@@ -259,11 +262,13 @@ def borrowing(id_: int):
     elif request.method == "DELETE":
         borrowing_db = EmpruntLivre2023DB.query.filter_by(id=id_).first()
         if borrowing_db:
+            # La fiche est lue pour le journal avant la suppression : après le
+            # commit, ses relations (emprunteur, gestionnaire) ne se chargent plus.
+            valeurs = json.dumps(EmpruntLivre.from_db_to_data(borrowing_db))
             db.session.delete(borrowing_db)
             db.session.commit()
-            LogEventManager(db).add_delete_event(borrowing_db.id, get_current_user_id(),
-                                                 EmpruntLivre2023DB.__tablename__,
-                                                 values=json.dumps(EmpruntLivre.from_db_to_data(borrowing_db)))
+            LogEventManager(db).add_delete_event(id_, get_current_user_id(),
+                                                 EmpruntLivre2023DB.__tablename__, values=valeurs)
             return json_result(True), 204
         else:
             return json_result(True), 404
@@ -342,6 +347,8 @@ def borrowing(id_: int):
 
 
 @sat_biblio.route("/borrowings/count/", methods=["GET"])
+@validation_connexion_et_retour_defaut("email", ["GET"])
+@validation_droit_et_retour_defaut(UserRight.gestionnaire, ["GET"])
 def borrowings_count():
     """
 

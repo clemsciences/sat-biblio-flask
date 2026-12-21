@@ -28,7 +28,7 @@ export default {
   },
   methods: {
     loadAllBorrowingsOfRecord() {
-      getBorrowingStateOfRecord(this.recordId).then(
+      getBorrowingStateOfRecord(this.recordId, this.$store.state.connectionInfo.token).then(
           (response) => {
             if(response.data.success) {
               this.borrowings = response.data.borrowings;

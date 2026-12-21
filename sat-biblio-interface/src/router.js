@@ -381,13 +381,13 @@ const router = createRouter({
             name: "emprunt-liste",
             path: '/emprunt/liste',
             component: ListeEmprunt,
-            meta: {needAuth: true, reachableFrom: rights.contributeur}
+            meta: {needAuth: true, reachableFrom: rights.gestionnaire}
         },
         {
             name: "emprunt-voir",
             path: '/emprunt/:id',
             component:  LireEmprunt,
-            meta: {needAuth: true, reachableFrom: rights.lecteur}
+            meta: {needAuth: true, reachableFrom: rights.gestionnaire}
         },
         // endregion
         // region diverse

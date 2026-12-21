@@ -64,3 +64,63 @@ def test_seul_un_gestionnaire_cree_un_emprunt(client, utilisateurs, ouvrages):
     assert client.post("/borrowings/", json=donnees).status_code == 401
     assert client.post("/borrowings/", json=donnees, headers=utilisateurs["editeur"]).status_code == 403
     assert client.post("/borrowings/", json=donnees, headers=utilisateurs["gestionnaire"]).status_code == 201
+
+
+# Consultation, modification et suppression : les emprunts donnent le nom et l'e-mail
+# de l'emprunteur, ils sont réservés aux gestionnaires.
+
+NON_GESTIONNAIRES = ["lecteur", "contributeur", "editeur"]
+
+
+def urls_de_lecture(id_emprunt, id_enregistrement):
+    return ["/borrowings/", f"/borrowings/{id_emprunt}/", "/borrowings/count/",
+            f"/book-references/{id_enregistrement}/borrowings/"]
+
+
+def test_consulter_les_emprunts_demande_le_droit_gestionnaire(client, utilisateurs, ouvrages):
+    id_emprunt = emprunter(client, utilisateurs, ouvrages[0]).get_json()["id"]
+    for url in urls_de_lecture(id_emprunt, ouvrages[0]):
+        anonyme = client.get(url)
+        assert anonyme.status_code == 401, url
+        assert "lecteur@test.local" not in anonyme.get_data(as_text=True)
+        for nom in NON_GESTIONNAIRES:
+            reponse = client.get(url, headers=utilisateurs[nom])
+            assert reponse.status_code == 403, (url, nom)
+            assert "lecteur@test.local" not in reponse.get_data(as_text=True)
+        assert client.get(url, headers=utilisateurs["gestionnaire"]).status_code == 200, url
+
+
+def test_le_gestionnaire_voit_l_emprunteur(client, utilisateurs, ouvrages):
+    id_emprunt = emprunter(client, utilisateurs, ouvrages[0]).get_json()["id"]
+    reponse = client.get(f"/borrowings/{id_emprunt}/", headers=utilisateurs["gestionnaire"])
+    assert "lecteur@test.local" in reponse.get_data(as_text=True)
+    liste = client.get("/borrowings/", headers=utilisateurs["gestionnaire"]).get_json()
+    assert [e["id"] for e in liste["borrowings"]] == [id_emprunt]
+
+
+def test_l_etat_courant_d_un_ouvrage_reste_public(client, utilisateurs, ouvrages):
+    emprunter(client, utilisateurs, ouvrages[0])
+    reponse = client.get(f"/book-references/{ouvrages[0]}/borrowings/current/")
+    assert reponse.status_code == 200
+    assert set(reponse.get_json()) == {"success", "message", "is_being_borrowed"}
+
+
+def test_seul_un_gestionnaire_modifie_ou_supprime_un_emprunt(app, client, utilisateurs, ouvrages):
+    id_emprunt = emprunter(client, utilisateurs, ouvrages[0]).get_json()["id"]
+    url = f"/borrowings/{id_emprunt}/"
+    modification = {"borrowing": {"date_retour_prevu": "2030-01-01", "date_retour_reel": "",
+                                  "commentaire": "modifié"}}
+    assert client.put(url, json=modification).status_code == 401
+    assert client.delete(url).status_code == 401
+    for nom in NON_GESTIONNAIRES:
+        assert client.put(url, json=modification, headers=utilisateurs[nom]).status_code == 403, nom
+        assert client.delete(url, headers=utilisateurs[nom]).status_code == 403, nom
+    with app.app_context():
+        emprunt = db.session.get(EmpruntLivre2023DB, id_emprunt)
+        assert emprunt is not None
+        assert emprunt.date_retour_prevu == datetime.date(2027, 1, 15)
+
+    assert client.put(url, json=modification, headers=utilisateurs["gestionnaire"]).status_code == 200
+    assert client.delete(url, headers=utilisateurs["gestionnaire"]).status_code == 204
+    with app.app_context():
+        assert db.session.get(EmpruntLivre2023DB, id_emprunt) is None

@@ -143,7 +143,7 @@ export default {
 
       try {
         // ✅ await ajouté
-        const response = await retrieveBorrowings(params);
+        const response = await retrieveBorrowings(params, this.$store.state.connectionInfo.token);
         if (response.data.success) {
           const borrowings = (response.data.borrowings ?? []).map((value) => ({
             ...value,

@@ -43,7 +43,8 @@
           <BButton v-b-toggle.collapse-bound class="my-2">Voir les entrées liées</BButton>
           <BCollapse id="collapse-bound" class="my-2">
             <liste-entrees-enregistrement :record-id="recordId"/>
-            <list-borrowings-of-record :record-id="recordId"/>
+            <!-- L'historique des emprunts nomme les emprunteurs : gestionnaires seulement. -->
+            <list-borrowings-of-record v-if="canManage" :record-id="recordId"/>
           </BCollapse>
         </BCardBody>
     </BCard>
