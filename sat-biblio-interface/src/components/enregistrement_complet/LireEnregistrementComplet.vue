@@ -20,6 +20,7 @@
     <EnregistrementCompletFormulaire
         :record-with-reference="bookRecordWithReference"
         :reference-id="referenceId"
+        :record-id="recordId"
         :disabled="!canModify"
         :save="update"
         :message="message"

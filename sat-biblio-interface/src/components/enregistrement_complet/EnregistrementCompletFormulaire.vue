@@ -63,6 +63,11 @@
       <BCard class="mb-3">
         <BCardHeader class="fw-bold bg-primary-subtle">Enregistrement</BCardHeader>
         <BCardBody>
+          <BFormGroup v-if="recordId != null && connected && isAdmin">
+            <BButton @click="goToRecord">
+              Voir la fiche de l'enregistrement
+            </BButton>
+          </BFormGroup>
           <BFormGroup label="Cote">
             <BFormInput v-model="cote"
                           :disabled="disabled"
@@ -107,6 +112,7 @@
 </template>
 
 <script>
+import {mapGetters, mapState} from "vuex";
 import SuggestionAuteur from "../auteur/SuggestionAuteur.vue";
 import ChampEditeurNormalise from "@/components/reference_livre/ChampEditeurNormalise.vue";
 import SaisieMotsClefs from "@/components/mots_clefs/SaisieMotsClefs.vue";
@@ -133,6 +139,10 @@ export default {
     referenceId: {
       type: Number,
       nullable: true
+    },
+    recordId: {
+      type: Number,
+      default: null
     }
 
   },
@@ -147,10 +157,15 @@ export default {
     },
     goToReference() {
       this.$router.push(`/reference-livre/lire/${this.referenceId}`);
+    },
+    goToRecord() {
+      this.$router.push(`/enregistrement/lire/${this.recordId}`);
     }
 
   },
   computed: {
+    ...mapState(["connected"]),
+    ...mapGetters(["isAdmin"]),
     authors: {
       get() {
         return this.recordWithReference.authors;
