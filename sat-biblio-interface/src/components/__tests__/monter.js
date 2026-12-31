@@ -6,7 +6,7 @@ import {vi} from "vitest";
 export const JETON = "jeton-de-test";
 
 export function monter(composant, {route = {}, droit = 2, idUtilisateur = 1, props = {}} = {}) {
-  const routeur = {push: vi.fn(), replace: vi.fn()};
+  const routeur = {push: vi.fn(() => Promise.resolve()), replace: vi.fn(() => Promise.resolve())};
   const store = {
     state: {connected: true, connectionInfo: {token: JETON, id: idUtilisateur, right: droit}},
     getters: {

@@ -12,6 +12,7 @@ from sqlalchemy import or_
 from sqlalchemy.orm import joinedload
 
 import sat_biblio_server.data.validation as dv
+from sat_biblio_server.data import mots_clefs
 from sat_biblio_server import sat_biblio, Author2023DB
 from sat_biblio_server.data.models_2023 import Enregistrement2023, ReferenceBibliographiqueLivre2023, Author2023
 from sat_biblio_server.database import db, ReferenceBibliographiqueLivre2023DB, \
@@ -41,7 +42,7 @@ class RecordHelper:
                 .filter(ReferenceBibliographiqueLivre2023DB.titre.like(f"%{titre}%"))
         if mot_clef:
             the_filtered_query = the_filtered_query.filter(
-                Enregistrement2023DB.aide_a_la_recherche.like(f"%{mot_clef}%"))
+                mots_clefs.filtre(Enregistrement2023DB.aide_a_la_recherche, mot_clef))
         if author:
             the_filtered_query = (the_filtered_query
                                   .join(ReferenceBibliographiqueLivre2023DB)
@@ -100,7 +101,7 @@ def book_records():
             the_query = the_query.join(ReferenceBibliographiqueLivre2023DB) \
                 .filter(ReferenceBibliographiqueLivre2023DB.titre.like(f"%{titre}%"))
         if mot_clef:
-            the_query = the_query.filter(Enregistrement2023DB.aide_a_la_recherche.like(f"%{mot_clef}%"))
+            the_query = the_query.filter(mots_clefs.filtre(Enregistrement2023DB.aide_a_la_recherche, mot_clef))
         if author:
             the_query = (the_query
                          .join(ReferenceBibliographiqueLivre2023DB)
@@ -206,7 +207,7 @@ def book_record(id_):
             if "provenance" in data:
                 enregistrement_db.provenance = data["provenance"]
             if "aide_a_la_recherche" in data:
-                enregistrement_db.aide_a_la_recherche = data["aide_a_la_recherche"]
+                enregistrement_db.aide_a_la_recherche = mots_clefs.nettoyer(data["aide_a_la_recherche"])
             db.session.commit()
 
             LogEventManager(db).add_update_event(id_,
@@ -253,19 +254,9 @@ def chercher_enregistrements_proches():
 
 @sat_biblio.route("/book-records/keywords/", methods=["GET"])
 def get_all_keywords():
-    all_keywords_raw = db.session.query(Enregistrement2023DB.aide_a_la_recherche).filter(Enregistrement2023DB.aide_a_la_recherche != "").all()
-    keywords_count = {}
-    for row in all_keywords_raw:
-        if row[0]:
-            # On suppose ici que les mots clés sont séparés par un ou plusieurs espaces
-            # car l'aperçu sqlite montrait des double espaces ou espaces simples.
-            parts = [p.strip() for p in re.split(r'\s+', row[0]) if p.strip()]
-            for p in parts:
-                keywords_count[p] = keywords_count.get(p, 0) + 1
-    
-    # On renvoie une liste d'objets avec le mot clé et sa fréquence
-    keywords_list = [{"text": k, "count": v} for k, v in keywords_count.items()]
-    return json_result(True, keywords=keywords_list), 200
+    textes = db.session.query(Enregistrement2023DB.aide_a_la_recherche).filter(
+        Enregistrement2023DB.aide_a_la_recherche != "")
+    return json_result(True, keywords=mots_clefs.compter(texte for texte, in textes)), 200
 
 
 # endregion

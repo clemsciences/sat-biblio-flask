@@ -1,0 +1,62 @@
+// Mots-clefs de l'aide à la recherche : mêmes règles que le serveur (sat_biblio_server/data/mots_clefs.py).
+import {getBookRecordsKeywords} from "@/services/api";
+
+const SEPARATEUR = "  ";
+
+// Forme de comparaison : sans accents, ni casse, ni ponctuation.
+export function cle(terme) {
+  return (terme || "").toLowerCase().replace(/œ/g, "oe").replace(/æ/g, "ae")
+    .normalize("NFKD").replace(/\p{M}/gu, "")
+    .replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+}
+
+// Les termes sont séparés par deux espaces, une virgule ou un point-virgule. Ils gardent la forme saisie ;
+// seule la répétition d'une même forme est retirée.
+export function decouper(texte) {
+  const termes = (texte || "").split(/\s{2,}|[;,]/).map((terme) => terme.replace(/\s+/g, " ").trim());
+  return [...new Set(termes.filter(Boolean))];
+}
+
+export function joindre(termes) {
+  return termes.join(SEPARATEUR);
+}
+
+// Critère du filtre qui ne trouve que ce mot-clef entier, sous cette forme exacte.
+export function critereExact(terme) {
+  return `"${terme.replace(/"/g, "")}"`;
+}
+
+// Route du catalogue filtré sur ce mot-clef (le catalogue décode lui-même ses paramètres).
+export function routeCatalogue(terme) {
+  return {name: "catalogue", query: {keywords: encodeURIComponent(critereExact(terme))}};
+}
+
+// Mots-clefs déjà employés, du plus fréquent au plus rare : [{text, count, cle}]. Sans réponse du serveur,
+// null : la saisie reste possible, sans suggestions.
+export async function chargerMotsClefs() {
+  try {
+    const response = await getBookRecordsKeywords();
+    if (!response.data.success) return null;
+    return response.data.keywords
+      .map((mot) => ({...mot, cle: cle(mot.text)}))
+      .sort((a, b) => b.count - a.count || a.text.localeCompare(b.text));
+  } catch (erreur) {
+    console.error(erreur);
+    return null;
+  }
+}
+
+// Mots-clefs dont chaque mot saisi commence un mot ; d'abord ceux qui commencent par la saisie.
+export function suggerer(motsClefs, saisie, {exclus = [], maximum = 10} = {}) {
+  const recherche = cle(saisie);
+  if (!recherche) return [];
+  const mots = recherche.split(" ");
+  const trouves = (motsClefs || []).filter((mot) => !exclus.includes(mot.text)
+    && mots.every((m) => ` ${mot.cle}`.includes(` ${m}`)));
+  const debute = (mot) => mot.cle.startsWith(recherche);
+  return [...trouves.filter(debute), ...trouves.filter((mot) => !debute(mot))].slice(0, maximum);
+}
+
+export function estConnu(motsClefs, terme) {
+  return (motsClefs || []).some((mot) => mot.text === terme);
+}

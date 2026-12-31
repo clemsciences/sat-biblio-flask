@@ -70,8 +70,7 @@
       <BCol md="6" lg="4">
         <BFormGroup label="Aide à la recherche" label-cols-sm="3"
                       label-align-sm="right" label-size="sm" class="mb-0">
-          <BFormInput v-model="keywordsFilter" size="sm"
-                   placeholder="Filtrer en fonction d'un mot clef"/>
+          <FiltreMotsClefs v-model="keywordsFilter"/>
         </BFormGroup>
       </BCol>
       <BCol md="6" lg="4">
@@ -229,6 +228,9 @@
             :sort-by="tableSortBy"
             @row-clicked="goToEnregistrementComplet">
       <template #table-caption>La liste des références bibliographiques dans la base.</template>
+      <template #cell(aide_a_la_recherche)="data">
+        <BadgesMotsClefs :texte="data.item.aide_a_la_recherche || ''" @choisir="filtrerParMotClef"/>
+      </template>
       <template #cell(editeur)="data">
         <!-- Éditeur normalisé (celui du tri et du filtre), puis la forme imprimée si elle diffère. -->
         <span v-if="data.item.editeur_normalise">{{ data.item.editeur_normalise }}</span>
@@ -255,6 +257,9 @@ import {
   createRechercheEnregistree, exportBookRecordsWithReference, getBookRecordsCount, retrieveBookRecordsWithReference
 } from "@/services/api.js";
 import { fr } from 'date-fns/locale';
+import BadgesMotsClefs from "@/components/mots_clefs/BadgesMotsClefs.vue";
+import FiltreMotsClefs from "@/components/mots_clefs/FiltreMotsClefs.vue";
+import {critereExact} from "@/services/motsClefs";
 import AppTitle from "@/components/visuel/AppTitle.vue";
 import FilterCount from "@/components/visuel/FilterCount.vue";
 import responsiveList from "@/mixins/responsiveList.js";
@@ -277,7 +282,7 @@ export default {
   components: {
     BButton, BContainer, BRow, BPagination, BCol,
     BFormGroup, BFormInput, BFormRadioGroup, BFormSelect,
-    BModal, BTable, AppTitle, FilterCount
+    BModal, BTable, AppTitle, FilterCount, BadgesMotsClefs, FiltreMotsClefs
   },
   mixins: [responsiveList],
   data() {
@@ -398,6 +403,10 @@ export default {
           this.messageSauvegarde = e?.response?.data?.message || "La recherche n'a pas pu être enregistrée.";
         });
     },
+    filtrerParMotClef(terme) {
+      this.keywordsFilter = critereExact(terme);
+    },
+
     getFilterParams() {
       const parts = [];
       if (this.coteFilter.length > 0) {
@@ -410,7 +419,7 @@ export default {
         parts.push(`titre=${encodeURI(this.titleFilter)}`);
       }
       if (this.keywordsFilter.length > 0) {
-        parts.push(`mot_clef=${encodeURI(this.keywordsFilter)}`);
+        parts.push(`mot_clef=${encodeURIComponent(this.keywordsFilter)}`);
       }
       if (this.lieuPublicationFilter.length > 0) {
         parts.push(`lieu_publication=${encodeURI(this.lieuPublicationFilter)}`);

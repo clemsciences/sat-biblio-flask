@@ -25,6 +25,7 @@ from sat_biblio_server.managers.log_manager import LogEventManager
 from sat_biblio_server.routes.utils import get_current_user_id
 from sat_biblio_server.routes import validation_droit_et_retour_defaut, get_pagination, validation_connexion_et_retour_defaut
 from sat_biblio_server.utils import json_result, UserRight
+from sat_biblio_server.data import mots_clefs
 from sat_biblio_server.data.dublin_core import from_data_to_dublin_core, dublin_core_dict_to_xml
 from flask import Response
 from sat_biblio_server.limiter import limiter, EXPORT_LIMIT
@@ -102,7 +103,7 @@ class RecordWithReferenceHelper:
             the_query = the_query.join(ReferenceBibliographiqueLivre2023DB) \
                 .filter(ReferenceBibliographiqueLivre2023DB.titre.ilike(f"%{titre}%"))
         if mot_clef:
-            the_query = the_query.filter(Enregistrement2023DB.aide_a_la_recherche.ilike(f"%{mot_clef}%"))
+            the_query = the_query.filter(mots_clefs.filtre(Enregistrement2023DB.aide_a_la_recherche, mot_clef))
         if author:
             the_query = (the_query
                          .join(ReferenceBibliographiqueLivre2023DB)
