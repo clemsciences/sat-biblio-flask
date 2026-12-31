@@ -55,6 +55,7 @@ export default {
           nb_exemplaire_supp: this.record.nb_exemplaire_supp,
           provenance: this.record.provenance,
           aide_a_la_recherche: this.record.aide_a_la_recherche,
+          observations: this.record.observations,
           valide: this.isManager,
           row: this.record.row
       };
