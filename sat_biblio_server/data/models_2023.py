@@ -460,8 +460,8 @@ class Enregistrement2023:
         if "ark_name" in enregistrement:
             enregistrement_db.ark_name = enregistrement["ark_name"]
         # region meta
-        # if "row" in enregistrement:
-        #     enregistrement_db.row = enregistrement["row"]
+        if "row" in enregistrement:
+            enregistrement_db.row = enregistrement["row"] or ""
         if "valide" in enregistrement:
             enregistrement_db.valide = enregistrement["valide"]
         if "origin" in enregistrement:

@@ -208,6 +208,10 @@ def book_record(id_):
                 enregistrement_db.provenance = data["provenance"]
             if "aide_a_la_recherche" in data:
                 enregistrement_db.aide_a_la_recherche = mots_clefs.nettoyer(data["aide_a_la_recherche"])
+            if "observations" in data:
+                enregistrement_db.observations = data["observations"] or ""
+            if "row" in data:
+                enregistrement_db.row = data["row"] or ""
             db.session.commit()
 
             LogEventManager(db).add_update_event(id_,
