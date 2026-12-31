@@ -14,6 +14,7 @@ from sat_biblio_server import Author2023DB, ReferenceBibliographiqueLivre2023DB,
     UserDB, LogEventDB, db, ImportDB, HelperAuthorBook2023
 from sqlalchemy import and_, join, text
 
+from sat_biblio_server.data import mots_clefs
 from sat_biblio_server.utils import DateHeureUtils
 
 
@@ -453,7 +454,7 @@ class Enregistrement2023:
         if "observations" in enregistrement:
             enregistrement_db.observations = enregistrement["observations"]
         if "aide_a_la_recherche" in enregistrement:
-            enregistrement_db.aide_a_la_recherche = enregistrement["aide_a_la_recherche"]
+            enregistrement_db.aide_a_la_recherche = mots_clefs.nettoyer(enregistrement["aide_a_la_recherche"])
         if "ark_name" in enregistrement:
             enregistrement_db.ark_name = enregistrement["ark_name"]
         # region meta
@@ -676,7 +677,7 @@ class EnregistrementComplet2023:
         if "observations" in enregistrement_complet:
             enregistrement_db.observations = enregistrement_complet["observations"]
         if "aide_a_la_recherche" in enregistrement_complet:
-            enregistrement_db.aide_a_la_recherche = enregistrement_complet["aide_a_la_recherche"]
+            enregistrement_db.aide_a_la_recherche = mots_clefs.nettoyer(enregistrement_complet["aide_a_la_recherche"])
         if "record_ark_name" in enregistrement_complet:
             enregistrement_db.ark_name = enregistrement_complet["record_ark_name"]
         # endregion

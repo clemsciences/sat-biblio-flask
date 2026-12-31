@@ -12,6 +12,7 @@ from sqlalchemy import or_
 from sqlalchemy.orm import joinedload
 
 import sat_biblio_server.data.validation as dv
+from sat_biblio_server.data import mots_clefs
 from sat_biblio_server import sat_biblio, Author2023DB
 from sat_biblio_server.data.models_2023 import Enregistrement2023, ReferenceBibliographiqueLivre2023, Author2023
 from sat_biblio_server.database import db, ReferenceBibliographiqueLivre2023DB, \
@@ -41,7 +42,7 @@ class RecordHelper:
                 .filter(ReferenceBibliographiqueLivre2023DB.titre.like(f"%{titre}%"))
         if mot_clef:
             the_filtered_query = the_filtered_query.filter(
-                Enregistrement2023DB.aide_a_la_recherche.like(f"%{mot_clef}%"))
+                mots_clefs.filtre(Enregistrement2023DB.aide_a_la_recherche, mot_clef))
         if author:
             the_filtered_query = (the_filtered_query
                                   .join(ReferenceBibliographiqueLivre2023DB)
@@ -100,7 +101,7 @@ def book_records():
             the_query = the_query.join(ReferenceBibliographiqueLivre2023DB) \
                 .filter(ReferenceBibliographiqueLivre2023DB.titre.like(f"%{titre}%"))
         if mot_clef:
-            the_query = the_query.filter(Enregistrement2023DB.aide_a_la_recherche.like(f"%{mot_clef}%"))
+            the_query = the_query.filter(mots_clefs.filtre(Enregistrement2023DB.aide_a_la_recherche, mot_clef))
         if author:
             the_query = (the_query
                          .join(ReferenceBibliographiqueLivre2023DB)
@@ -206,7 +207,7 @@ def book_record(id_):
             if "provenance" in data:
                 enregistrement_db.provenance = data["provenance"]
             if "aide_a_la_recherche" in data:
-                enregistrement_db.aide_a_la_recherche = data["aide_a_la_recherche"]
+                enregistrement_db.aide_a_la_recherche = mots_clefs.nettoyer(data["aide_a_la_recherche"])
             db.session.commit()
 
             LogEventManager(db).add_update_event(id_,
@@ -253,19 +254,50 @@ def chercher_enregistrements_proches():
 
 @sat_biblio.route("/book-records/keywords/", methods=["GET"])
 def get_all_keywords():
-    all_keywords_raw = db.session.query(Enregistrement2023DB.aide_a_la_recherche).filter(Enregistrement2023DB.aide_a_la_recherche != "").all()
-    keywords_count = {}
-    for row in all_keywords_raw:
-        if row[0]:
-            # On suppose ici que les mots clés sont séparés par un ou plusieurs espaces
-            # car l'aperçu sqlite montrait des double espaces ou espaces simples.
-            parts = [p.strip() for p in re.split(r'\s+', row[0]) if p.strip()]
-            for p in parts:
-                keywords_count[p] = keywords_count.get(p, 0) + 1
-    
-    # On renvoie une liste d'objets avec le mot clé et sa fréquence
-    keywords_list = [{"text": k, "count": v} for k, v in keywords_count.items()]
-    return json_result(True, keywords=keywords_list), 200
+    textes = db.session.query(Enregistrement2023DB.aide_a_la_recherche).filter(
+        Enregistrement2023DB.aide_a_la_recherche != "")
+    return json_result(True, keywords=mots_clefs.compter(texte for texte, in textes)), 200
+
+
+@sat_biblio.route("/book-records/keywords/merge/", methods=["POST"])
+@validation_droit_et_retour_defaut(UserRight.gestionnaire, ["POST"])
+def fusionner_mots_clefs():
+    """Remplace des mots-clefs par un autre dans tous les enregistrements : {"garder": "...", "fusionner": [...]}.
+
+    Les formes sont comparées à l'identique : « Histoire » n'est remplacé que s'il est dans `fusionner`.
+    """
+    data = request.get_json(silent=True) or {}
+    garder = str(data.get("garder") or "").strip()
+    fusionner = data.get("fusionner") or []
+    if not isinstance(fusionner, list):
+        return json_result(False, message="« fusionner » doit être une liste de mots-clefs."), 400
+    fusionner = {str(terme) for terme in fusionner} - {garder}
+    if not garder:
+        return json_result(False, message="Indiquer le mot-clef à garder."), 400
+    if mots_clefs.decouper(garder) != [garder]:
+        return json_result(False, message="Le mot-clef à garder ne peut contenir ni espace, ni virgule, ni "
+                                          "point-virgule : écrire un mot composé avec des tirets."), 400
+    if not fusionner:
+        return json_result(False, message="Indiquer au moins un mot-clef à fusionner, différent de celui à garder."), 400
+
+    # Par l'ORM, et non un UPDATE en masse : la date de dernière modification est mise à jour.
+    anciens = {}
+    for enregistrement_db in Enregistrement2023DB.query.filter(Enregistrement2023DB.aide_a_la_recherche != ""):
+        texte = enregistrement_db.aide_a_la_recherche
+        if fusionner.intersection(mots_clefs.decouper(texte)):
+            anciens[enregistrement_db.id] = texte
+            enregistrement_db.aide_a_la_recherche = mots_clefs.remplacer(texte, fusionner, garder)
+    if not anciens:
+        return json_result(False, message="Aucun enregistrement ne porte ces mots-clefs."), 404
+    db.session.commit()
+
+    # Les textes d'avant la fusion sont gardés dans le journal, pour pouvoir revenir en arrière.
+    LogEventManager(db).add_update_event(0, get_current_user_id(), Enregistrement2023DB.__tablename__,
+                                         values=json.dumps(dict(action="merge_keywords", garder=garder,
+                                                                fusionnes=sorted(fusionner), anciens=anciens),
+                                                           ensure_ascii=False))
+    return json_result(True, message=f"{len(anciens)} enregistrement(s) mis à jour : « {garder} ».",
+                       n_enregistrements=len(anciens)), 200
 
 
 # endregion

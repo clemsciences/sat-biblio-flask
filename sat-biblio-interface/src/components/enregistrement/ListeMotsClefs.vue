@@ -40,6 +40,7 @@
 
 <script>
 import { getBookRecordsKeywords } from "@/services/api.js";
+import { routeCatalogue } from "@/services/motsClefs";
 import AppTitle from "@/components/visuel/AppTitle.vue";
 
 export default {
@@ -107,10 +108,7 @@ export default {
         });
     },
     goToRecords(keyword) {
-      this.$router.push({
-        name: "enregistrement-liste",
-        query: { mot_clef: keyword }
-      });
+      this.$router.push(routeCatalogue(keyword));
     }
   }
 };

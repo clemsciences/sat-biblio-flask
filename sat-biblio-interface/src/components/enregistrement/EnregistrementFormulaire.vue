@@ -29,10 +29,7 @@
         />
       </BFormGroup>
       <BFormGroup label="Aide à la recherche">
-        <BFormInput v-model="aide_a_la_recherche"
-                      :disabled="disabled"
-                      ref="aide_a_la_recherche"
-        />
+        <SaisieMotsClefs v-model="aide_a_la_recherche" :disabled="disabled" ref="aide_a_la_recherche"/>
       </BFormGroup>
       <BFormGroup label="Observations">
         <BFormInput v-model="observations"
@@ -61,11 +58,12 @@
 </template>
 
 <script>
+import SaisieMotsClefs from "@/components/mots_clefs/SaisieMotsClefs.vue";
 import SuggestionReference from "@/components/reference_livre/SuggestionReference.vue";
 
 export default {
   name: "EnregistrementFormulaire",
-  components: {SuggestionReference},
+  components: {SaisieMotsClefs, SuggestionReference},
   props: {
     record: Object,
     onSubmit: Function,

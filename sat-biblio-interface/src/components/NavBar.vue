@@ -56,6 +56,7 @@
                 <BDropdownItem to="/exporter">Exporter</BDropdownItem>
                 <BDropdownItem to="/gestionnaire/fusionner-auteurs">Fusionner des auteurs</BDropdownItem>
                 <BDropdownItem to="/gestionnaire/fusionner-editeurs">Fusionner des éditeurs</BDropdownItem>
+                <BDropdownItem to="/gestionnaire/mots-clefs">Modifier ou fusionner des mots-clefs</BDropdownItem>
               </BDropdownGroup>
               <BDropdownGroup v-if="isManager" id="group-admin" header="Admin" class="my-nav-group">
                 <BDropdownItem to="/administrateur">Admin</BDropdownItem>

@@ -27,8 +27,7 @@
       <BCol md="6" lg="4">
         <BFormGroup label="Aide à la recherche" label-cols-sm="3"
           label-align-sm="right" label-size="sm" class="mb-0">
-          <BFormInput v-model="keywordsFilter" size="sm"
-                   placeholder="Filtrer en fonction d'un mot clef"/>
+          <FiltreMotsClefs v-model="keywordsFilter"/>
         </BFormGroup>
       </BCol>
       <BCol md="6" lg="4">
@@ -62,6 +61,9 @@
             :sort-by="tableSortBy"
             @row-clicked="goToEnregistrement">
       <template #table-caption>La liste des références bibliographiques dans la base.</template>
+      <template #cell(aide_a_la_recherche)="data">
+        <BadgesMotsClefs :texte="data.item.aide_a_la_recherche || ''" @choisir="filtrerParMotClef"/>
+      </template>
     </BTable>
 
     <BRow>
@@ -78,6 +80,9 @@
 
 <script>
 import {retrieveBookRecords} from "@/services/api";
+import BadgesMotsClefs from "@/components/mots_clefs/BadgesMotsClefs.vue";
+import FiltreMotsClefs from "@/components/mots_clefs/FiltreMotsClefs.vue";
+import {critereExact} from "@/services/motsClefs";
 import AppTitle from "@/components/visuel/AppTitle.vue";
 import FilterCount from "@/components/visuel/FilterCount.vue";
 import responsiveList from "@/mixins/responsiveList.js";
@@ -94,7 +99,7 @@ import {
 
 export default {
   name: "ListeEnregistrement",
-  components: { BButton, BContainer, BRow, BPagination, BCol, BFormGroup, BFormInput, BTable, AppTitle, FilterCount },
+  components: { BButton, BContainer, BRow, BPagination, BCol, BFormGroup, BFormInput, BTable, AppTitle, FilterCount, BadgesMotsClefs, FiltreMotsClefs },
   mixins: [responsiveList],
   data() {
     return {
@@ -128,12 +133,16 @@ export default {
   },
 
   methods: {
+    filtrerParMotClef(terme) {
+      this.keywordsFilter = critereExact(terme);
+    },
+
     getFilterParams() {
       const parts = [];
       if (this.coteFilter.length > 0)     parts.push(`cote=${encodeURI(this.coteFilter)}`);
       if (this.authorFilter.length > 0)   parts.push(`author=${encodeURI(this.authorFilter)}`);
       if (this.titleFilter.length > 0)    parts.push(`titre=${encodeURI(this.titleFilter)}`);
-      if (this.keywordsFilter.length > 0) parts.push(`mot_clef=${encodeURI(this.keywordsFilter)}`);
+      if (this.keywordsFilter.length > 0) parts.push(`mot_clef=${encodeURIComponent(this.keywordsFilter)}`);
       return parts.join('&');
     },
 

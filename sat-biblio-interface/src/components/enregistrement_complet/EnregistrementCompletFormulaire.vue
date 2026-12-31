@@ -86,9 +86,7 @@
                           ref="provenance"/>
           </BFormGroup>
           <BFormGroup label="Aide à la recherche">
-            <BFormInput v-model="aide_a_la_recherche"
-                          :disabled="disabled"
-                          ref="aide_a_la_recherche"/>
+            <SaisieMotsClefs v-model="aide_a_la_recherche" :disabled="disabled" ref="aide_a_la_recherche"/>
           </BFormGroup>
           <BFormGroup label="Observations">
             <BFormInput v-model="observations"
@@ -112,13 +110,14 @@
 <script>
 import SuggestionAuteur from "../auteur/SuggestionAuteur.vue";
 import ChampEditeurNormalise from "@/components/reference_livre/ChampEditeurNormalise.vue";
+import SaisieMotsClefs from "@/components/mots_clefs/SaisieMotsClefs.vue";
 import {BookRecordWithReference} from "@/services/objectManager";
 import JsonLdHeader from "@/components/web_semantics/JsonLdHeader.vue";
 import {BButton, BCard, BCardBody, BCardHeader, BContainer, BForm, BFormGroup, BFormInput, BFormTextarea} from "bootstrap-vue-next";
 
 export default {
   name: "EnregistrementCompletFormulaire",
-  components: {BButton, BCard, BCardBody, BCardHeader, BFormTextarea, BFormInput, BContainer, BFormGroup, BForm, JsonLdHeader, SuggestionAuteur, ChampEditeurNormalise},
+  components: {BButton, BCard, BCardBody, BCardHeader, BFormTextarea, BFormInput, BContainer, BFormGroup, BForm, JsonLdHeader, SuggestionAuteur, ChampEditeurNormalise, SaisieMotsClefs},
   props: {
     recordWithReference: {
       type: BookRecordWithReference

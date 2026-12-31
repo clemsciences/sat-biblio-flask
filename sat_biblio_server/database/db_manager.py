@@ -88,10 +88,13 @@ def register_sqlite_functions(dbapi_connection, connection_record):
     if hasattr(dbapi_connection, "create_function"):
         # Import paresseux : évite tout cycle d'import à l'initialisation du paquet.
         from sat_biblio_server.data.gazetteer import normalize_place
+        from sat_biblio_server.data.mots_clefs import formes_indexees, mots_indexes
         dbapi_connection.create_function("extract_year", 1, extract_year_from_text)
         dbapi_connection.create_function("normalize_place", 1, normalize_place)
         dbapi_connection.create_function("sort_key", 1, text_sort_key, deterministic=True)
         dbapi_connection.create_function("compact_key", 1, compact_key, deterministic=True)
+        dbapi_connection.create_function("keywords_words", 1, mots_indexes, deterministic=True)
+        dbapi_connection.create_function("keywords_forms", 1, formes_indexees, deterministic=True)
 
 
 class JsonEncodedDict(db.TypeDecorator):
