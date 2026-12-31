@@ -21,3 +21,7 @@ build/
 *.egg-info/
 sat-biblio-interface/node_modules/
 sat-biblio-interface/dist/
+# Texte intégral des bulletins (dépôt privé sat-bulletins, listes de membres comprises) et
+# index reconstructible : jamais dans l'image (cf. gallica/RIGHTS.md).
+gallica/textes/
+gallica/index/

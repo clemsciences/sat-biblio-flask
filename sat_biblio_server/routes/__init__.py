@@ -40,3 +40,4 @@ from sat_biblio_server.routes.thematique_routes import *
 from sat_biblio_server.routes.demande_bibliographique_routes import *
 from sat_biblio_server.routes.fichier_joint_routes import *
 from sat_biblio_server.routes.espace_personnel_routes import *
+from sat_biblio_server.routes.bulletin_routes import *

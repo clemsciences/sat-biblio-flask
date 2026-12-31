@@ -23,12 +23,38 @@ services:
       # Must match the origin the browser loads the SPA from (the `interface` service),
       # otherwise the browser blocks every cross-origin API call.
       - CORS_ORIGINS=http://localhost:8085
+      # Recherche plein texte dans les bulletins océrisés (cf. gallica/README-RECHERCHE.md).
+      # L'API interroge Meilisearch pour le compte de l'utilisateur authentifié :
+      # le navigateur n'y accède jamais directement, aucune clé ne lui est transmise.
+      - MEILI_URL=http://meilisearch:7700
+      - MEILI_KEY=change-me-meilisearch-master-key
     restart: always
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
       interval: 30s
       timeout: 3s
       start_period: 20s
+      retries: 3
+
+  meilisearch:
+    image: getmeili/meilisearch:v1.12
+    environment:
+      - MEILI_MASTER_KEY=change-me-meilisearch-master-key
+      - MEILI_ENV=production
+      - MEILI_NO_ANALYTICS=true
+    volumes:
+      - meili_data:/meili_data
+    # Exposé sur la boucle locale uniquement : le corpus océrisé est réservé aux
+    # bénévoles authentifiés (cf. gallica/RIGHTS.md), il ne doit jamais être
+    # interrogeable directement depuis l'extérieur.
+    ports:
+      - "127.0.0.1:7700:7700"
+    restart: always
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:7700/health"]
+      interval: 30s
+      timeout: 3s
+      start_period: 10s
       retries: 3
 
   interface:
@@ -51,3 +77,4 @@ services:
 volumes:
   sat_biblio_data:
   sat_biblio_uploads:
+  meili_data:
