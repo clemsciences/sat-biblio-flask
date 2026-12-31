@@ -24,24 +24,28 @@ import AppTitle from "@/components/visuel/AppTitle.vue";
 import EnregistrementFormulaire from "@/components/enregistrement/EnregistrementFormulaire.vue";
 import {canManage} from "@/services/rights.js";
 
+function enregistrementVide() {
+  return {
+    selectedReference: {value: -1, text: ""},
+    cote: "",
+    annee_obtention: "",
+    commentaire: "",
+    nb_exemplaire_supp: 0,
+    provenance: "",
+    aide_a_la_recherche: "",
+    observations: "",
+    // region meta
+    row: ""
+    // endregion
+  };
+}
+
 export default {
   name: "EnregistrementView",
   components: {EnregistrementFormulaire, AppTitle},
   data: function () {
     return {
-      record: {
-        selectedReference: {value: -1, text: ""},
-        cote: "",
-        annee_obtention: "",
-        commentaire: "",
-        nb_exemplaire_supp: 0,
-        provenance: "",
-        aide_a_la_recherche: "",
-        observations: "",
-        // region meta
-        row: ""
-        // endregion
-      },
+      record: enregistrementVide(),
       // validated: false,
       message: ""
     }
@@ -62,7 +66,7 @@ export default {
           .then((response) => {
             if(response.data.success) {
               this.message = "L'enregistrement a été sauvegardé.";
-              this.record.clear();
+              this.record = enregistrementVide();
             } else {
               this.message = "Echec de la sauvegarde de l'enregistrement.";
             }
