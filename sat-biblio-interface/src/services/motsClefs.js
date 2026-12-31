@@ -63,3 +63,17 @@ export function suggerer(motsClefs, saisie, {exclus = [], maximum = 10} = {}) {
 export function estConnu(motsClefs, terme) {
   return (motsClefs || []).some((mot) => mot.text === terme);
 }
+
+// Mots-clefs qui se ressemblent, à vérifier un par un : [{raison, mots}]. « graphie » : mêmes lettres, à la
+// casse, aux accents et à la ponctuation près ; « pluriel » : aussi à un « s » ou un « x » final près.
+export function groupesSemblables(motsClefs) {
+  const groupes = new Map();
+  for (const mot of motsClefs || []) {
+    const singulier = mot.cle.replace(/(\p{L}{3,})[sx](?= |$)/gu, "$1");
+    if (singulier) groupes.set(singulier, [...(groupes.get(singulier) || []), mot]);
+  }
+  const total = (groupe) => groupe.mots.reduce((somme, mot) => somme + mot.count, 0);
+  return [...groupes.values()].filter((mots) => mots.length > 1)
+    .map((mots) => ({raison: mots.every((mot) => mot.cle === mots[0].cle) ? "graphie" : "pluriel", mots}))
+    .sort((a, b) => (a.raison !== "graphie") - (b.raison !== "graphie") || total(b) - total(a));
+}

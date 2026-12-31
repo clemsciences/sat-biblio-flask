@@ -147,6 +147,7 @@ declare module 'vue' {
     ListeUtilisateurs: typeof import('./src/components/admin/ListeUtilisateurs.vue')['default']
     LogEventList: typeof import('./src/components/log/LogEventList.vue')['default']
     MergeAuthors: typeof import('./src/components/admin/MergeAuthors.vue')['default']
+    MergeKeywords: typeof import('./src/components/admin/MergeKeywords.vue')['default']
     MergePublishers: typeof import('./src/components/admin/MergePublishers.vue')['default']
     MesFavoris: typeof import('./src/components/espace_personnel/MesFavoris.vue')['default']
     MesListesFavoris: typeof import('./src/components/espace_personnel/MesListesFavoris.vue')['default']

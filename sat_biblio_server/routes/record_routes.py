@@ -259,6 +259,47 @@ def get_all_keywords():
     return json_result(True, keywords=mots_clefs.compter(texte for texte, in textes)), 200
 
 
+@sat_biblio.route("/book-records/keywords/merge/", methods=["POST"])
+@validation_droit_et_retour_defaut(UserRight.gestionnaire, ["POST"])
+def fusionner_mots_clefs():
+    """Remplace des mots-clefs par un autre dans tous les enregistrements : {"garder": "...", "fusionner": [...]}.
+
+    Les formes sont comparées à l'identique : « Histoire » n'est remplacé que s'il est dans `fusionner`.
+    """
+    data = request.get_json(silent=True) or {}
+    garder = str(data.get("garder") or "").strip()
+    fusionner = data.get("fusionner") or []
+    if not isinstance(fusionner, list):
+        return json_result(False, message="« fusionner » doit être une liste de mots-clefs."), 400
+    fusionner = {str(terme) for terme in fusionner} - {garder}
+    if not garder:
+        return json_result(False, message="Indiquer le mot-clef à garder."), 400
+    if mots_clefs.decouper(garder) != [garder]:
+        return json_result(False, message="Le mot-clef à garder ne peut contenir ni espace, ni virgule, ni "
+                                          "point-virgule : écrire un mot composé avec des tirets."), 400
+    if not fusionner:
+        return json_result(False, message="Indiquer au moins un mot-clef à fusionner, différent de celui à garder."), 400
+
+    # Par l'ORM, et non un UPDATE en masse : la date de dernière modification est mise à jour.
+    anciens = {}
+    for enregistrement_db in Enregistrement2023DB.query.filter(Enregistrement2023DB.aide_a_la_recherche != ""):
+        texte = enregistrement_db.aide_a_la_recherche
+        if fusionner.intersection(mots_clefs.decouper(texte)):
+            anciens[enregistrement_db.id] = texte
+            enregistrement_db.aide_a_la_recherche = mots_clefs.remplacer(texte, fusionner, garder)
+    if not anciens:
+        return json_result(False, message="Aucun enregistrement ne porte ces mots-clefs."), 404
+    db.session.commit()
+
+    # Les textes d'avant la fusion sont gardés dans le journal, pour pouvoir revenir en arrière.
+    LogEventManager(db).add_update_event(0, get_current_user_id(), Enregistrement2023DB.__tablename__,
+                                         values=json.dumps(dict(action="merge_keywords", garder=garder,
+                                                                fusionnes=sorted(fusionner), anciens=anciens),
+                                                           ensure_ascii=False))
+    return json_result(True, message=f"{len(anciens)} enregistrement(s) mis à jour : « {garder} ».",
+                       n_enregistrements=len(anciens)), 200
+
+
 # endregion
 
 

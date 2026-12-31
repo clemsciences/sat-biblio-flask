@@ -1,10 +1,12 @@
 """
 Mots-clefs de l'aide à la recherche : découpage, filtre du catalogue, liste et enregistrement.
 """
+import json
+
 import pytest
 
 from sat_biblio_server.data.mots_clefs import decouper, nettoyer
-from sat_biblio_server.database import db, Enregistrement2023DB
+from sat_biblio_server.database import db, Enregistrement2023DB, LogEventDB
 
 LISTES = ["/book-records/", "/book-records-with-reference/"]
 
@@ -74,3 +76,63 @@ def test_enregistrement_nettoye(app, client, utilisateurs, ouvrages):
     with app.app_context():
         assert db.session.get(Enregistrement2023DB, ouvrages[0]).aide_a_la_recherche == "Touraine Amboise"
         assert db.session.get(Enregistrement2023DB, ouvrages[1]).aide_a_la_recherche == "Loches Tours"
+
+
+def fusionner(client, en_tetes, garder, fusionnes):
+    return client.post("/book-records/keywords/merge/", headers=en_tetes, json=dict(garder=garder, fusionner=fusionnes))
+
+
+def textes(app, ids):
+    with app.app_context():
+        return [db.session.get(Enregistrement2023DB, id_).aide_a_la_recherche for id_ in ids]
+
+
+def test_fusion(app, client, utilisateurs, ouvrages):
+    avant = ["HISTOIRE  Touraine  histoire", "Histoire;histoire de l'Art", "Histoires,Tours"]
+    with app.app_context():
+        for id_, texte in zip(ouvrages, avant):
+            db.session.get(Enregistrement2023DB, id_).aide_a_la_recherche = texte
+        db.session.commit()
+    reponse = fusionner(client, utilisateurs["gestionnaire"], "histoire", ["HISTOIRE", "Histoire", "histoire"])
+    assert reponse.status_code == 200
+    assert reponse.get_json()["n_enregistrements"] == 2
+    # seules les formes demandées changent, sans doublon ; la troisième notice n'est pas touchée
+    assert textes(app, ouvrages) == ["histoire Touraine", "histoire  histoire de l'Art", "Histoires,Tours"]
+    with app.app_context():
+        evenement = LogEventDB.query.one()
+        assert evenement.event_owner_id == utilisateurs.ids["gestionnaire"]
+        assert json.loads(evenement.values) == dict(
+            action="merge_keywords", garder="histoire", fusionnes=["HISTOIRE", "Histoire"],
+            anciens={str(ouvrages[0]): avant[0], str(ouvrages[1]): avant[1]})
+
+
+def test_fusion_convertit_un_compose(app, client, utilisateurs, ouvrages):
+    with app.app_context():
+        for id_, texte in zip(ouvrages, ("Touraine  vie rurale", "vie rurale  langue populaire", "vie rurale")):
+            db.session.get(Enregistrement2023DB, id_).aide_a_la_recherche = texte
+        db.session.commit()
+    assert fusionner(client, utilisateurs["gestionnaire"], "vie-rurale", ["vie rurale"]).status_code == 200
+    # une espace dès qu'il ne reste plus de composé sans tiret ; « vie rurale » seul est lu comme deux mots-clefs
+    assert textes(app, ouvrages) == ["Touraine vie-rurale", "vie-rurale  langue populaire", "vie rurale"]
+
+
+@pytest.mark.parametrize("garder, fusionnes, statut", [
+    ("", ["Médecine"], 400),
+    ("vie, mort", ["Médecine"], 400),
+    ("vie mort", ["Médecine"], 400),
+    ("Médecine", ["Médecine"], 400),
+    ("Médecine", [], 400),
+    ("Médecine", "HISTOIRE", 400),
+    ("Médecine", ["médecine"], 404),        # forme exacte : « médecine » n'est pas employé
+])
+def test_fusion_refusee(app, client, utilisateurs, indexes, garder, fusionnes, statut):
+    avant = textes(app, indexes)
+    assert fusionner(client, utilisateurs["gestionnaire"], garder, fusionnes).status_code == statut
+    assert textes(app, indexes) == avant
+
+
+def test_fusion_reservee_aux_gestionnaires(app, client, utilisateurs, indexes):
+    avant = textes(app, indexes)
+    for en_tetes in (utilisateurs["editeur"], {}):
+        assert fusionner(client, en_tetes, "Tours", ["Touraine"]).status_code == 403
+    assert textes(app, indexes) == avant

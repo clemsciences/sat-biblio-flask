@@ -245,6 +245,10 @@ export function getBookRecordsKeywords() {
   return api.get("/book-records/keywords/");
 }
 
+export function mergeKeywords(garder, fusionner, token) {
+  return api.post("/book-records/keywords/merge/", {garder, fusionner}, { headers: { Authorization: `Bearer ${token}` } });
+}
+
 export function getEntryListAssociatedToBookRecords(bookRecordId, params) {
   return api.get(`/book-records/${bookRecordId}/entries/?${params}`);
 }

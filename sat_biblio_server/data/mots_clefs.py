@@ -41,6 +41,11 @@ def nettoyer(texte) -> str:
     return joindre(decouper(texte))
 
 
+def remplacer(texte, fusionnes, garder) -> str:
+    """Le texte où les mots-clefs `fusionnes` (formes exactes) deviennent `garder`, une seule fois."""
+    return joindre(garder if terme in fusionnes else terme for terme in decouper(texte))
+
+
 def mots_indexes(texte) -> str:
     """Fonction SQLite `keywords_words` : « Touraine  Joué-lès-Tours » -> « touraine joue les tours »,
     précédé d'une espace."""
