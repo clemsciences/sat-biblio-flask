@@ -149,6 +149,8 @@ def book_reference(id_):
                     if author_db:
                         auteurs_db.append(author_db)
             ref_biblio_db.authors = auteurs_db
+            if "authors_form" in data:  # absent : on garde la valeur enregistrée
+                ref_biblio_db.authors_form = data["authors_form"] or ""
             ref_biblio_db.titre = data["titre"]
             ref_biblio_db.lieu_edition = data["lieu_edition"]
             ref_biblio_db.editeur = data["editeur"]

@@ -90,6 +90,7 @@ name: "LireReferenceLivre",
                   // console.log("authors");
                   // console.log(response.data.reference);
                   this.reference.selectedAuthors = response.data.reference.authors;
+                  this.reference.authorsForm = response.data.reference.authors_form || "";
 
                   this.reference.titre = response.data.reference.titre;
                   this.reference.lieu_edition = response.data.reference.lieu_edition;
@@ -110,6 +111,7 @@ name: "LireReferenceLivre",
     updateReference: function() {
       const formData = {
         auteurs: this.reference.selectedAuthors,
+        authors_form: this.reference.authorsForm,
         titre: this.reference.titre,
         lieu_edition: this.reference.lieu_edition,
         editeur: this.reference.editeur,

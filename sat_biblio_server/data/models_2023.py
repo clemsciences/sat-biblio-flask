@@ -260,6 +260,8 @@ class ReferenceBibliographiqueLivre2023:
         reference_db.authors = auteurs_db
         if "id" in reference:
             reference_db.id = reference["id"]
+        if "authors_form" in reference:
+            reference_db.authors_form = reference["authors_form"] or ""
         if "titre" in reference:
             reference_db.titre = reference["titre"]
         if "lieu_edition" in reference and reference["lieu_edition"]:
@@ -626,7 +628,7 @@ class EnregistrementComplet2023:
 
         # region reference
         if "authors_form" in enregistrement_complet:
-            reference_db.authors_form = enregistrement_complet["authors_form"]
+            reference_db.authors_form = enregistrement_complet["authors_form"] or ""
         if "titre" in enregistrement_complet:
             reference_db.titre = enregistrement_complet["titre"]
         if "lieu_edition" in enregistrement_complet and enregistrement_complet["lieu_edition"]:
