@@ -115,7 +115,7 @@ export default {
           id_reference: this.record.selectedReference.value,
           // description: this.record.description,
           cote: this.record.cote,
-          annee: this.record.annee,
+          annee_obtention: this.record.annee_obtention,
           // nb_exemplaire_supp: this.record.nb_exemplaire_supp,
           provenance: this.record.provenance,
           aide_a_la_recherche: this.record.aide_a_la_recherche,

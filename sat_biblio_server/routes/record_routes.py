@@ -200,8 +200,8 @@ def book_record(id_):
                 enregistrement_db.description = data["description"]
             if "cote" in data:
                 enregistrement_db.cote = data["cote"]
-            if "annnee" in data:
-                enregistrement_db.annee = data["annee"]
+            if "annee_obtention" in data:
+                enregistrement_db.annee_obtention = data["annee_obtention"] or ""
             if "nb_exemplaire_supp" in data:
                 enregistrement_db.nb_exemplaire_supp = data["nb_exemplaire_supp"]
             if "provenance" in data:
