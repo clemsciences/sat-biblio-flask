@@ -49,6 +49,7 @@ export default {
     saveReference: function () {
       const formData = {
         auteurs: this.reference.selectedAuthors,
+        authors_form: this.reference.authorsForm,
         titre: this.reference.titre,
         lieu_edition: this.reference.lieu_edition,
         editeur: this.reference.editeur,

@@ -60,7 +60,8 @@ export default {
   },
   methods: {
     save() {
-      createBookRecordWithReference(this.recordWithReference, this.$store.state.connectionInfo.token).then(
+      const data = {...this.recordWithReference, authors_form: this.recordWithReference.authorsForm};
+      createBookRecordWithReference(data, this.$store.state.connectionInfo.token).then(
           (response) => {
             if(response.data.success) {
               this.recordWithReference.clear();
