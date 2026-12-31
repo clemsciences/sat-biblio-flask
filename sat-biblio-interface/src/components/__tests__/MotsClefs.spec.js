@@ -4,7 +4,7 @@ import FiltreMotsClefs from "@/components/mots_clefs/FiltreMotsClefs.vue";
 import SaisieMotsClefs from "@/components/mots_clefs/SaisieMotsClefs.vue";
 import ListeMotsClefs from "@/components/enregistrement/ListeMotsClefs.vue";
 import ListeEnregistrementComplet from "@/components/enregistrement_complet/ListeEnregistrementComplet.vue";
-import {cle, decouper} from "@/services/motsClefs";
+import {cle, decouper, joindre} from "@/services/motsClefs";
 import * as api from "@/services/api";
 
 vi.mock("@/services/api");
@@ -32,6 +32,9 @@ describe("règles des mots-clefs", () => {
   it("découpe comme le serveur", () => {
     expect(decouper(" Touraine ;Amboise,  touraine  vie rurale,")).toEqual(["Touraine", "Amboise", "touraine", "vie rurale"]);
     expect(decouper(null)).toEqual([]);
+    expect(decouper(" Touraine vie-quotidienne ")).toEqual(["Touraine", "vie-quotidienne"]);
+    expect(joindre(["Touraine", "vie-quotidienne"])).toBe("Touraine vie-quotidienne");
+    expect(joindre(["Touraine", "vie rurale"])).toBe("Touraine  vie rurale");
     expect(cle("Œuvre de l’Art, Joué-lès-Tours")).toBe("oeuvre de l art joue les tours");
   });
 });
@@ -57,6 +60,14 @@ describe("FiltreMotsClefs", () => {
     expect(dernier(wrapper)).toBe('"histoire" "Tours"');
   });
 
+  it("complète le mot en cours après une espace", async () => {
+    const {wrapper} = monter(FiltreMotsClefs, {props: {modelValue: "histoire medi"}});
+    await saisir(wrapper, "histoire medic");
+    await wrapper.setProps({modelValue: "histoire medic"});
+    await wrapper.find("[role=option]").trigger("mousedown");
+    expect(dernier(wrapper)).toBe('histoire "Medicis"');
+  });
+
   it("remplace un guillemet resté ouvert", async () => {
     const {wrapper} = monter(FiltreMotsClefs, {props: {modelValue: '"hist'}});
     await saisir(wrapper, '"histo');
@@ -70,23 +81,35 @@ describe("SaisieMotsClefs", () => {
     const {wrapper} = monter(SaisieMotsClefs, {props: {modelValue: "Touraine"}});
     const champ = await saisir(wrapper, "HISTOIRE");
     await champ.trigger("keydown", {key: "Enter"});
-    expect(dernier(wrapper)).toBe("Touraine  HISTOIRE");
-    await wrapper.setProps({modelValue: "Touraine  HISTOIRE"});
+    expect(dernier(wrapper)).toBe("Touraine HISTOIRE");
+    await wrapper.setProps({modelValue: "Touraine HISTOIRE"});
     await saisir(wrapper, "Loches");
     await champ.trigger("blur");
-    expect(dernier(wrapper)).toBe("Touraine  HISTOIRE  Loches");
-    await wrapper.setProps({modelValue: "Touraine  HISTOIRE  Loches"});
+    expect(dernier(wrapper)).toBe("Touraine HISTOIRE Loches");
+    await wrapper.setProps({modelValue: "Touraine HISTOIRE Loches"});
     expect(wrapper.findAll(".text-bg-warning").map((e) => e.text())).toEqual([expect.stringContaining("HISTOIRE"), expect.stringContaining("Loches")]);
     await wrapper.find("[aria-label='Retirer Touraine']").trigger("click");
-    expect(dernier(wrapper)).toBe("HISTOIRE  Loches");
+    expect(dernier(wrapper)).toBe("HISTOIRE Loches");
   });
 
-  it("n'ajoute pas deux fois le même, et une virgule termine un mot-clef", async () => {
+  it("n'ajoute pas deux fois le même, et une virgule ou une espace termine un mot-clef", async () => {
     const {wrapper} = monter(SaisieMotsClefs, {props: {modelValue: "Touraine"}});
     await saisir(wrapper, "Touraine,");
     expect(wrapper.emitted("update:modelValue")).toBeUndefined();
     await saisir(wrapper, "Tours,");
-    expect(dernier(wrapper)).toBe("Touraine  Tours");
+    expect(dernier(wrapper)).toBe("Touraine Tours");
+    await saisir(wrapper, "vie-quotidienne ");
+    expect(dernier(wrapper)).toBe("Touraine vie-quotidienne");
+  });
+
+  it("garde entiers les composés des notices pas encore converties", async () => {
+    const {wrapper} = monter(SaisieMotsClefs, {props: {modelValue: "Touraine  vie rurale"}});
+    await saisir(wrapper, "Tours ");
+    expect(dernier(wrapper)).toBe("Touraine  vie rurale  Tours");
+    await wrapper.setProps({modelValue: "Touraine Tours"});
+    await saisir(wrapper, "art");
+    await wrapper.findAll("[role=option]").find((o) => o.text().includes("histoire de l'Art")).trigger("mousedown");
+    expect(dernier(wrapper)).toBe("Touraine  Tours  histoire de l'Art");
   });
 
   it("laisse saisir si les mots-clefs ne se chargent pas", async () => {

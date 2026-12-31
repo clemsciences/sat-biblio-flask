@@ -1,9 +1,10 @@
 """
 Mots-clefs du catalogue : les termes du champ « aide à la recherche » des enregistrements.
 
-Ils sont séparés par deux espaces (c'est la forme des inventaires importés), par une virgule ou par un
-point-virgule ; une espace seule ne sépare rien, car elle est aussi dans les termes composés
-(« géographie historique »). L'interface suit les mêmes règles (services/motsClefs.js).
+Ils sont séparés par une espace, et les termes composés s'écrivent avec des tirets (« Touraine
+vie-quotidienne »). Les notices pas encore converties séparent leurs termes par deux espaces, une virgule
+ou un point-virgule ; une espace seule y fait partie d'un terme composé (« Touraine  vie quotidienne »).
+L'interface suit les mêmes règles (services/motsClefs.js).
 """
 import re
 from collections import Counter
@@ -13,7 +14,7 @@ from sqlalchemy import and_, func, true
 
 from sat_biblio_server.database.db_manager import text_sort_key
 
-SEPARATEUR = "  "
+ANCIEN_SEPARATEUR = r"\s{2,}|[;,]"
 
 
 def cle(terme) -> str:
@@ -23,13 +24,21 @@ def cle(terme) -> str:
 
 def decouper(texte) -> List[str]:
     """Termes du texte, dans l'ordre et tels que saisis ; seule la répétition d'une même forme est retirée."""
-    termes = (re.sub(r"\s+", " ", terme).strip() for terme in re.split(r"\s{2,}|[;,]", texte or ""))
+    texte = (texte or "").strip()
+    separateur = ANCIEN_SEPARATEUR if re.search(ANCIEN_SEPARATEUR, texte) else r"\s"
+    termes = (re.sub(r"\s+", " ", terme).strip() for terme in re.split(separateur, texte))
     return list(dict.fromkeys(terme for terme in termes if terme))
 
 
+def joindre(termes) -> str:
+    """Texte à enregistrer : une espace entre les termes, ou deux tant qu'un terme contient une espace."""
+    termes = list(dict.fromkeys(termes))
+    return ("  " if any(" " in terme for terme in termes) else " ").join(termes)
+
+
 def nettoyer(texte) -> str:
-    """Le même texte, avec le séparateur habituel et sans répétition."""
-    return SEPARATEUR.join(decouper(texte))
+    """Le même texte, avec un séparateur uniforme et sans répétition."""
+    return joindre(decouper(texte))
 
 
 def mots_indexes(texte) -> str:

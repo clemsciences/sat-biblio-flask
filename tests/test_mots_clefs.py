@@ -3,7 +3,7 @@ Mots-clefs de l'aide à la recherche : découpage, filtre du catalogue, liste et
 """
 import pytest
 
-from sat_biblio_server.data.mots_clefs import nettoyer
+from sat_biblio_server.data.mots_clefs import decouper, nettoyer
 from sat_biblio_server.database import db, Enregistrement2023DB
 
 LISTES = ["/book-records/", "/book-records-with-reference/"]
@@ -13,15 +13,21 @@ LISTES = ["/book-records/", "/book-records-with-reference/"]
 def indexes(app, ouvrages):
     """Mots-clefs de B 2, A 1 et C 3."""
     with app.app_context():
-        for id_, texte in zip(ouvrages, ("Touraine  Joué-lès-Tours", "histoire de l'Art,  Médecine", "HISTOIRE  MA  100%")):
+        for id_, texte in zip(ouvrages, ("Touraine  Joué-lès-Tours", "histoire de l'Art,  Médecine", "HISTOIRE MA 100%")):
             db.session.get(Enregistrement2023DB, id_).aide_a_la_recherche = texte
         db.session.commit()
     return ouvrages
 
 
 def test_nettoyer():
-    assert nettoyer(" Touraine ;Amboise,  touraine   vie\u00a0 rurale,") == "Touraine  Amboise  touraine  vie  rurale"
-    assert nettoyer("géographie historique") == "géographie historique"
+    # une espace sépare, les composés ont des tirets
+    assert decouper("Touraine vie-quotidienne  ") == ["Touraine", "vie-quotidienne"]
+    assert nettoyer(" Touraine château Touraine ") == "Touraine château"
+    # notices pas encore converties : le composé garde son espace, donc le texte garde deux espaces
+    assert decouper("Géographie historique  France") == ["Géographie historique", "France"]
+    assert nettoyer("Géographie historique,France;France") == "Géographie historique  France"
+    # sans composé, le texte passe à une espace
+    assert nettoyer(" Touraine ;Amboise,  touraine   vie\u00a0 rurale,") == "Touraine Amboise touraine vie rurale"
     assert nettoyer(None) == ""
 
 
@@ -49,7 +55,7 @@ def test_filtre(client, indexes, url, saisie, cotes):
 
 def test_liste_montre_chaque_variante(app, client, ouvrages):
     with app.app_context():
-        for id_, texte in zip(ouvrages, ("histoire  histoire de l'Art", "histoire,Medecine", "HISTOIRE  médecine  Médecine")):
+        for id_, texte in zip(ouvrages, ("histoire  histoire de l'Art", "histoire Medecine", "HISTOIRE médecine Médecine")):
             db.session.get(Enregistrement2023DB, id_).aide_a_la_recherche = texte
         db.session.commit()
     mots = {m["text"]: m["count"] for m in client.get("/book-records/keywords/").get_json()["keywords"]}
@@ -66,5 +72,5 @@ def test_enregistrement_nettoye(app, client, utilisateurs, ouvrages):
     reponse = client.put(f"/book-records-with-reference/{ouvrages[1]}/", headers=utilisateurs["editeur"], json=donnees)
     assert reponse.status_code == 200, reponse.get_json()
     with app.app_context():
-        assert db.session.get(Enregistrement2023DB, ouvrages[0]).aide_a_la_recherche == "Touraine  Amboise"
-        assert db.session.get(Enregistrement2023DB, ouvrages[1]).aide_a_la_recherche == "Loches  Tours"
+        assert db.session.get(Enregistrement2023DB, ouvrages[0]).aide_a_la_recherche == "Touraine Amboise"
+        assert db.session.get(Enregistrement2023DB, ouvrages[1]).aide_a_la_recherche == "Loches Tours"

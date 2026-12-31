@@ -15,10 +15,11 @@
                         placeholder="Ajouter un mot-clef"
                         aria-label="Ajouter un mot-clef"
                         @focus="charger"
-                        @choisir="ajouter"
-                        @valider="ajouter(saisie)"/>
+                        @choisir="ajouter([$event])"
+                        @valider="ajouter(decouper(saisie))"/>
       <small class="text-muted">
-        Choisir de préférence un mot-clef proposé. Pour en ajouter un nouveau, le taper puis appuyer sur Entrée.
+        Choisir de préférence un mot-clef proposé. Pour en ajouter un nouveau, le taper puis appuyer sur Entrée ou Espace ;
+        les mots composés s'écrivent avec des tirets (vie-quotidienne).
       </small>
     </template>
   </div>
@@ -51,12 +52,13 @@ export default {
     },
   },
   watch: {
-    // Une virgule ou un point-virgule termine le mot-clef.
+    // Une espace, une virgule ou un point-virgule termine le mot-clef.
     saisie(valeur) {
-      if (/[;,]/.test(valeur)) this.ajouter(valeur);
+      if (/[;,\s]/.test(valeur)) this.ajouter(decouper(valeur));
     },
   },
   methods: {
+    decouper,
     routeCatalogue,
     async charger() {
       if (!this.motsClefs) this.motsClefs = await chargerMotsClefs();
@@ -64,8 +66,8 @@ export default {
     estNouveau(terme) {
       return this.motsClefs !== null && !estConnu(this.motsClefs, terme);
     },
-    ajouter(texte) {
-      const termes = [...new Set([...this.termes, ...decouper(texte)])];
+    ajouter(nouveaux) {
+      const termes = [...new Set([...this.termes, ...nouveaux])];
       this.saisie = "";
       if (termes.length > this.termes.length) this.$emit("update:modelValue", joindre(termes));
     },

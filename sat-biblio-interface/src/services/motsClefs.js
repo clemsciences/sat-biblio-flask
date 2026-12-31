@@ -1,7 +1,7 @@
 // Mots-clefs de l'aide à la recherche : mêmes règles que le serveur (sat_biblio_server/data/mots_clefs.py).
 import {getBookRecordsKeywords} from "@/services/api";
 
-const SEPARATEUR = "  ";
+const ANCIEN_SEPARATEUR = /\s{2,}|[;,]/;
 
 // Forme de comparaison : sans accents, ni casse, ni ponctuation.
 export function cle(terme) {
@@ -10,15 +10,18 @@ export function cle(terme) {
     .replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 }
 
-// Les termes sont séparés par deux espaces, une virgule ou un point-virgule. Ils gardent la forme saisie ;
-// seule la répétition d'une même forme est retirée.
+// Les termes sont séparés par une espace, et les composés ont des tirets (« vie-quotidienne »). Les notices pas
+// encore converties les séparent par deux espaces, une virgule ou un point-virgule : une espace seule y fait
+// partie d'un terme. Ils gardent la forme saisie ; seule la répétition d'une même forme est retirée.
 export function decouper(texte) {
-  const termes = (texte || "").split(/\s{2,}|[;,]/).map((terme) => terme.replace(/\s+/g, " ").trim());
+  const propre = (texte || "").trim();
+  const termes = propre.split(ANCIEN_SEPARATEUR.test(propre) ? ANCIEN_SEPARATEUR : /\s/).map((terme) => terme.replace(/\s+/g, " ").trim());
   return [...new Set(termes.filter(Boolean))];
 }
 
+// Une espace entre les termes, ou deux tant qu'un terme contient une espace.
 export function joindre(termes) {
-  return termes.join(SEPARATEUR);
+  return termes.join(termes.some((terme) => terme.includes(" ")) ? "  " : " ");
 }
 
 // Critère du filtre qui ne trouve que ce mot-clef entier, sous cette forme exacte.

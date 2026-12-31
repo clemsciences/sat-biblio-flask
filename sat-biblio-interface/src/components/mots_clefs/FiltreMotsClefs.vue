@@ -24,9 +24,11 @@ export default {
     return {motsClefs: null};
   },
   computed: {
-    // Ce qui précède le terme en cours de saisie (après une virgule, deux espaces ou un guillemet), et ce terme.
+    // Ce qui précède le terme en cours de saisie, et ce terme. Il commence après le guillemet resté ouvert,
+    // sinon après le dernier séparateur ou le dernier guillemet.
     saisie() {
-      const [, debut = "", terme] = this.modelValue.match(/^(.*(?:[;,"]|\s{2,}))?(.*)$/s);
+      const ouvert = (this.modelValue.match(/"/g) || []).length % 2;
+      const [, debut = "", terme] = this.modelValue.match(ouvert ? /^(.*")(.*)$/s : /^(.*[;,"\s])?(.*)$/s);
       return {debut, terme};
     },
     suggestions() {
