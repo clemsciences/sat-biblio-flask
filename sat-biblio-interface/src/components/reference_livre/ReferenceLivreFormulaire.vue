@@ -43,9 +43,8 @@
       />
     </BFormGroup>
     <BFormGroup label="Nombre de pages" :state="isNbPageValid">
-      <BFormInput v-if="reference.nb_page == -1" value="Inconnu" :disabled="disabled"/>
-      <BFormInput v-else
-                    v-model="nb_page"
+      <BFormInput v-model="nb_page"
+                    placeholder="Inconnu"
                     :disabled="disabled"
                     ref="nb_page"
       />
@@ -146,7 +145,8 @@ export default {
     },
     nb_page: {
       get() {
-        return this.reference.nb_page;
+        // -1 : nombre inconnu dans les inventaires importés
+        return this.reference.nb_page == -1 ? "" : this.reference.nb_page;
       },
       set(value) {
         this.$emit('update:nb_page', value);
@@ -171,7 +171,7 @@ export default {
           return null;
         }
         let number = parseInt(this.reference.nb_page);
-        return Number.isNaN(number);
+        return !Number.isNaN(number);
       }
       return null;
     }
