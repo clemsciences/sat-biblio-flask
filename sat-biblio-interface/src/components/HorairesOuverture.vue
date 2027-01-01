@@ -1,5 +1,5 @@
 <template>
-  <section class="my-4" aria-labelledby="titre-horaires">
+  <section aria-labelledby="titre-horaires">
     <h3 id="titre-horaires">Horaires d'ouverture</h3>
     <p>Mardi de 18h à 21h ; mercredi et samedi de 10h à 13h.</p>
     <p v-if="erreurChargement" class="text-danger">
@@ -7,7 +7,7 @@
     </p>
 
     <BRow class="justify-content-center">
-      <BCol v-for="mois in calendriers" :key="mois.titre" md="6" lg="5" class="mb-3">
+      <BCol v-for="mois in calendriers" :key="mois.titre" md="6" class="mb-3">
         <table class="table table-bordered calendrier">
           <caption class="caption-top text-center fw-bold">{{ mois.titre }}</caption>
           <thead>
