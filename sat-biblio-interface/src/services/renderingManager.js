@@ -23,7 +23,7 @@ export function renderReference(reference) {
     let result = "";
     if(reference) {
         if(reference.authorsForm && reference.authorsForm.length > 0) {
-            result += reference.authorsForm;
+            result += reference.authorsForm + ", ";
         } else if (reference.selectedAuthors && reference.selectedAuthors.length > 0) {
             result += reference.selectedAuthors.map(renderAuthor).join(", ") + ", ";
         } else if (reference.authors && reference.authors.length > 0) {
