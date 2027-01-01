@@ -21,6 +21,7 @@ from sat_biblio_server.data.models_2023 import Enregistrement2023, ReferenceBibl
     EnregistrementComplet2023
 from sat_biblio_server.database import db, ReferenceBibliographiqueLivre2023DB, \
     Enregistrement2023DB
+from sat_biblio_server.database.books_2023 import HelperAuthorBook2023
 from sat_biblio_server.managers.log_manager import LogEventManager
 from sat_biblio_server.routes.utils import get_current_user_id
 from sat_biblio_server.routes import validation_droit_et_retour_defaut, get_pagination, validation_connexion_et_retour_defaut
@@ -70,7 +71,7 @@ class RecordWithReferenceHelper:
             # On compare les formes normalisées du lieu (mêmes règles que le
             # gazetteer des statistiques) pour un regroupement cohérent : ainsi
             # « Tours » ne capture pas « Chambray-lès-Tours ». .has() génère un
-            # EXISTS et n'entre donc pas en conflit avec les jointures ci-dessous.
+            # EXISTS, comme pour les autres critères sur la référence.
             from sat_biblio_server.data.gazetteer import normalize_place
             normalized_place = normalize_place(lieu_publication)
             the_query = the_query.filter(
@@ -82,8 +83,8 @@ class RecordWithReferenceHelper:
         if editeur:
             # Comparaison sans accents ni casse (fonction SQLite sort_key), sur
             # l'éditeur normalisé ou sur l'éditeur tel qu'imprimé.
-            # .has() (EXISTS) plutôt qu'une jointure, pour ne pas entrer en
-            # conflit avec les jointures titre/auteur ci-dessous.
+            # .has() (EXISTS) plutôt qu'une jointure, comme pour les autres
+            # critères sur la référence.
             # Les formes compactes (sans ponctuation ni espaces) rapprochent en
             # plus « C.L.D. » et « CLD ».
             from sat_biblio_server.database.db_manager import text_sort_key, compact_key
@@ -99,19 +100,27 @@ class RecordWithReferenceHelper:
                     func.compact_key(ReferenceBibliographiqueLivre2023DB.editeur).like(motif_compact),
                 ]
             the_query = the_query.filter(Enregistrement2023DB.reference.has(or_(*conditions)))
+        # Titre et auteur ne passent pas par des jointures : deux jointures sur la
+        # référence rendaient la requête ambiguë quand les deux filtres étaient
+        # combinés, et la jointure sur les auteurs comptait deux fois un ouvrage
+        # dont plusieurs auteurs correspondent.
         if titre:
-            the_query = the_query.join(ReferenceBibliographiqueLivre2023DB) \
-                .filter(ReferenceBibliographiqueLivre2023DB.titre.ilike(f"%{titre}%"))
+            the_query = the_query.filter(Enregistrement2023DB.reference.has(
+                ReferenceBibliographiqueLivre2023DB.titre.ilike(f"%{titre}%")))
         if mot_clef:
             the_query = the_query.filter(mots_clefs.filtre(Enregistrement2023DB.aide_a_la_recherche, mot_clef))
         if author:
-            the_query = (the_query
-                         .join(ReferenceBibliographiqueLivre2023DB)
-                         .join(ReferenceBibliographiqueLivre2023DB.authors)
-                         .filter(or_(Author2023DB.first_name.ilike(f"%{author}%"),
-                                     Author2023DB.family_name.ilike(f"%{author}%"))
-                                 )
-                         ).options(
+            # Sous-requête IN non corrélée, calculée une seule fois : un EXISTS
+            # imbriqué (reference.has(authors.any(...))) est évalué pour chaque
+            # exemplaire et prend plus de 20 s sur le catalogue complet.
+            references_de_l_auteur = (
+                db.session.query(HelperAuthorBook2023.c.id_reference_biblio_livre)
+                .join(Author2023DB, Author2023DB.id == HelperAuthorBook2023.c.id_author)
+                .filter(or_(Author2023DB.first_name.ilike(f"%{author}%"),
+                            Author2023DB.family_name.ilike(f"%{author}%")))
+            )
+            the_query = the_query.filter(Enregistrement2023DB.id_reference.in_(references_de_l_auteur)
+            ).options(
                 joinedload(Enregistrement2023DB.reference)
                 .joinedload(ReferenceBibliographiqueLivre2023DB.authors)
             )
@@ -152,8 +161,8 @@ class RecordWithReferenceHelper:
 
         Comme `annee` est du texte libre (« s. d. », « 1989 »…), on en extrait
         l'année via la fonction SQLite `extract_year`. Le critère porte sur la
-        référence liée et est appliqué via .has() (EXISTS) pour ne pas entrer en
-        conflit avec les jointures titre/auteur.
+        référence liée et est appliqué via .has() (EXISTS), comme les autres
+        critères sur la référence.
         """
         mode = args.get("annee_publication_mode", "").strip()
         if not mode:
@@ -258,8 +267,8 @@ def book_records_with_reference():
             elif sort_by == "date_derniere_modification":
                 field = Enregistrement2023DB.date_derniere_modification
             elif sort_by == "editeur":
-                # Sous-requête corrélée plutôt qu'une jointure : les filtres
-                # titre/auteur joignent déjà la référence. sort_key ignore
+                # Sous-requête corrélée plutôt qu'une jointure, pour ne pas
+                # multiplier les lignes de la requête filtrée. sort_key ignore
                 # accents, casse et ponctuation de tête. Éditeur inconnu ("")
                 # -> NULL, pour le placer en fin de liste dans les deux sens.
                 field = (db.session.query(func.nullif(func.sort_key(ReferenceBibliographiqueLivre2023DB.editeur_normalise), ""))
