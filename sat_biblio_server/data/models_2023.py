@@ -862,12 +862,15 @@ class EmpruntLivre:
         )
 
     @staticmethod
-    def is_book_being_borrowed(id_enregistrement: int):
-        borrowings_db = EmpruntLivre2023DB.query.filter_by(
+    def is_book_being_borrowed(id_enregistrement: int, sauf_emprunt: Optional[int] = None):
+        """Vrai si l'exemplaire a un emprunt en cours, sans compter l'emprunt `sauf_emprunt`."""
+        borrowings = EmpruntLivre2023DB.query.filter_by(
             id_enregistrement=id_enregistrement,
             emprunte=True,
-            rendu=False).all()
-        return len(borrowings_db) > 0
+            rendu=False)
+        if sauf_emprunt is not None:
+            borrowings = borrowings.filter(EmpruntLivre2023DB.id != sauf_emprunt)
+        return borrowings.count() > 0
 
     @staticmethod
     def get_all_book_borrowings(id_enregistrement: int):

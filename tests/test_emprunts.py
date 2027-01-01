@@ -4,6 +4,7 @@ retour d'un ouvrage et nouvel emprunt du même ouvrage.
 """
 import datetime
 
+from sat_biblio_server import mail
 from sat_biblio_server.database import books_2023, db, EmpruntLivre2023DB
 from sat_biblio_server.database.books_2023 import aujourd_hui
 from sat_biblio_server.routes.borrowing_routes import date_du_formulaire
@@ -48,6 +49,13 @@ def test_creer_un_emprunt_depuis_le_formulaire(app, client, utilisateurs, ouvrag
         assert emprunt.date_emprunt == aujourd_hui()
         assert emprunt.id_gestionnaire == utilisateurs.ids["gestionnaire"]
         assert emprunt.id_emprunteur == utilisateurs.ids["lecteur"]
+
+
+def test_l_email_d_emprunt_annonce_les_rappels(app, client, utilisateurs, ouvrages):
+    with app.app_context(), mail.record_messages() as messages:
+        assert emprunter(client, utilisateurs, ouvrages[0]).status_code == 201
+    assert len(messages) == 1
+    assert "email de rappel" in messages[0].html
 
 
 def test_date_de_retour_illisible(client, utilisateurs, ouvrages):
@@ -139,3 +147,109 @@ def test_seul_un_gestionnaire_modifie_ou_supprime_un_emprunt(app, client, utilis
     assert client.delete(url, headers=utilisateurs["gestionnaire"]).status_code == 204
     with app.app_context():
         assert db.session.get(EmpruntLivre2023DB, id_emprunt) is None
+
+
+# Retards, retours annulés et rappels
+
+def ajouter_emprunt(utilisateurs, id_enregistrement, jours, rendu=False):
+    """Emprunt dont l'échéance est dans `jours` jours (négatif : passée). À appeler dans app_context."""
+    jour = aujourd_hui()
+    emprunt = EmpruntLivre2023DB(id_emprunteur=utilisateurs.ids["lecteur"], id_enregistrement=id_enregistrement,
+                                 id_gestionnaire=utilisateurs.ids["gestionnaire"], commentaire="", emprunte=True,
+                                 date_emprunt=jour - datetime.timedelta(days=60),
+                                 date_retour_prevu=jour + datetime.timedelta(days=jours),
+                                 date_retour_reel=jour if rendu else None, rendu=rendu)
+    db.session.add(emprunt)
+    db.session.commit()
+    return emprunt.id
+
+
+def test_le_filtre_en_retard_ignore_les_emprunts_rendus(app, client, utilisateurs, ouvrages):
+    with app.app_context():
+        en_retard = ajouter_emprunt(utilisateurs, ouvrages[0], -5)
+        rendu = ajouter_emprunt(utilisateurs, ouvrages[1], -5, rendu=True)
+        a_venir = ajouter_emprunt(utilisateurs, ouvrages[2], 20)
+    for filtre, attendus in (("late", {en_retard}), ("on_time", {rendu, a_venir}), ("all", {en_retard, rendu, a_venir})):
+        reponse = client.get(f"/borrowings/?{filtre}=true", headers=utilisateurs["gestionnaire"]).get_json()
+        assert {e["id"] for e in reponse["borrowings"]} == attendus, filtre
+        assert reponse["filtered_total"] == len(attendus), filtre
+        compte = client.get(f"/borrowings/count/?{filtre}=true", headers=utilisateurs["gestionnaire"]).get_json()
+        assert compte["filtered_total"] == len(attendus), filtre
+
+
+def annuler_le_retour(client, utilisateurs, id_emprunt):
+    return client.put(f"/borrowings/{id_emprunt}/", headers=utilisateurs["gestionnaire"],
+                      json={"borrowing": {"date_retour_prevu": str(ECHEANCE), "date_retour_reel": "",
+                                          "commentaire": "annulé"}})
+
+
+def test_annuler_un_retour(app, client, utilisateurs, ouvrages):
+    with app.app_context():
+        id_emprunt = ajouter_emprunt(utilisateurs, ouvrages[0], -5, rendu=True)
+    assert annuler_le_retour(client, utilisateurs, id_emprunt).status_code == 200
+    with app.app_context():
+        assert db.session.get(EmpruntLivre2023DB, id_emprunt).rendu is False
+    # Modifier un emprunt resté en cours n'est pas une annulation.
+    assert annuler_le_retour(client, utilisateurs, id_emprunt).status_code == 200
+
+
+def test_annuler_un_retour_refuse_si_l_ouvrage_est_reparti(app, client, utilisateurs, ouvrages):
+    with app.app_context():
+        ancien = ajouter_emprunt(utilisateurs, ouvrages[0], -5, rendu=True)
+        ajouter_emprunt(utilisateurs, ouvrages[0], 20)
+    reponse = annuler_le_retour(client, utilisateurs, ancien)
+    assert reponse.status_code == 409
+    assert "emprunté à nouveau" in reponse.get_json()["message"]
+    with app.app_context():
+        emprunt = db.session.get(EmpruntLivre2023DB, ancien)
+        assert (emprunt.rendu, emprunt.commentaire) == (True, "")
+        assert emprunt.date_retour_reel == aujourd_hui()
+
+
+def relancer(app, *options):
+    with app.app_context(), mail.record_messages() as messages:
+        resultat = app.test_cli_runner().invoke(args=["emprunts", "relancer", *options])
+    return resultat, messages
+
+
+def test_relancer_sans_envoyer_ne_fait_que_lister(app, utilisateurs, ouvrages):
+    with app.app_context():
+        ajouter_emprunt(utilisateurs, ouvrages[0], -5)
+    resultat, messages = relancer(app)
+    assert resultat.exit_code == 0, resultat.output
+    assert "lecteur@test.local" in resultat.output and "Rien n'a été envoyé" in resultat.output
+    assert messages == []
+
+
+def test_relancer(app, utilisateurs, ouvrages):
+    with app.app_context():
+        ajouter_emprunt(utilisateurs, ouvrages[0], -5)
+        ajouter_emprunt(utilisateurs, ouvrages[1], 7)
+        ajouter_emprunt(utilisateurs, ouvrages[2], 8)
+        ajouter_emprunt(utilisateurs, ouvrages[2], -5, rendu=True)
+    resultat, messages = relancer(app, "--envoyer")
+    assert resultat.exit_code == 0, resultat.output
+    assert [m.subject for m in messages] == ['Livre à rendre à la BHT : "Les ponts de Tours"',
+                                             'Retour prochain d\'un livre à la BHT : "Le pont Wilson : histoire / 1765-1978"']
+    for message, jours in zip(messages, (-5, 7)):
+        assert message.recipients == [("Lecteur Test", "lecteur@test.local")]
+        assert f"{aujourd_hui() + datetime.timedelta(days=jours):%d/%m/%Y}" in message.html
+        assert "Bonjour Lecteur Test," in message.html
+
+
+def test_relancer_continue_apres_un_echec(app, utilisateurs, ouvrages, monkeypatch):
+    with app.app_context():
+        ajouter_emprunt(utilisateurs, ouvrages[0], -5)
+        ajouter_emprunt(utilisateurs, ouvrages[1], -4)
+    envois = []
+
+    def envoyer(message):
+        envois.append(message)
+        if len(envois) == 1:
+            raise ConnectionRefusedError
+
+    monkeypatch.setattr(mail, "send", envoyer)
+    resultat, _ = relancer(app, "--envoyer")
+    assert len(envois) == 2
+    assert resultat.exit_code == 1
+    assert "1 rappel(s) envoyé(s), 1 échec(s)" in resultat.output

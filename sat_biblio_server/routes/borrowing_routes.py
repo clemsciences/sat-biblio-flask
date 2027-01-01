@@ -100,7 +100,8 @@ class BorrowingsHelper:
                 or_(EmpruntLivre2023DB.date_retour_prevu > aujourd_hui(),
                     EmpruntLivre2023DB.rendu == True))
         elif late == "true":
-            the_query = the_query.filter(EmpruntLivre2023DB.date_retour_prevu <= aujourd_hui())
+            the_query = the_query.filter(EmpruntLivre2023DB.date_retour_prevu <= aujourd_hui(),
+                                         EmpruntLivre2023DB.rendu.isnot(True))
 
         rendu = request.args.get("rendu")
         if rendu:
@@ -174,7 +175,8 @@ def borrowings():
                 or_(EmpruntLivre2023DB.date_retour_prevu > aujourd_hui(),
                     EmpruntLivre2023DB.rendu == True))
         elif late == "true":
-            query = query.filter(EmpruntLivre2023DB.date_retour_prevu <= aujourd_hui())
+            query = query.filter(EmpruntLivre2023DB.date_retour_prevu <= aujourd_hui(),
+                                 EmpruntLivre2023DB.rendu.isnot(True))
 
         rendu = request.args.get("rendu")
         if rendu:
@@ -314,6 +316,7 @@ def borrowing(id_: int):
                 # if "rendu" in borrowing_data:
                 #     borrowing_db.rendu = borrowing_data["rendu"]
 
+                etait_rendu = borrowing_db.rendu
                 if "date_retour_reel" in borrowing_data:
                     today = aujourd_hui()
                     try:
@@ -331,6 +334,13 @@ def borrowing(id_: int):
                     except ValueError:
                         borrowing_db.date_retour_reel = None
                         borrowing_db.rendu = False
+
+                # Annuler un retour remet l'emprunt en cours : l'exemplaire a pu être prêté à nouveau depuis.
+                if etait_rendu and not borrowing_db.rendu and EmpruntLivre.is_book_being_borrowed(
+                        borrowing_db.id_enregistrement, sauf_emprunt=borrowing_db.id):
+                    db.session.rollback()
+                    return json_result(False, "Le retour ne peut pas être annulé : "
+                                              "l'ouvrage a été emprunté à nouveau depuis."), 409
 
                 db.session.commit()
                 borrowing_data = EmpruntLivre.from_db_to_data(borrowing_db)

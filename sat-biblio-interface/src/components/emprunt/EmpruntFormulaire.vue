@@ -54,6 +54,10 @@
     <BFormGroup label="Commentaire">
       <BFormTextarea size="3" v-model="comment" :disabled="disabled"/>
     </BFormGroup>
+    <p v-if="!isUpdate" class="text-body-secondary my-2">
+      À l'enregistrement, l'emprunteur reçoit un email de confirmation. Il pourra ensuite recevoir des emails
+      de rappel avant la date de retour prévue et en cas de retard. Pensez à l'en prévenir.
+    </p>
     <BButton type="submit" :disabled="isIncorrect || disabled">Enregistrer</BButton>
     <span class="mx-3">{{ message }}</span>
   </BForm>

@@ -193,7 +193,7 @@
           Le catalogue est <b>indépendant</b> du format.<br/> <span class="detail">Les données peuvent être exportées dans le format souhaité.</span>
         </BListGroupItem>
         <BListGroupItem>
-          Le système permet la <b>gestion des emprunts</b> et l'envoi automatique d'emails aux retardataires.
+          Le système permet la <b>gestion des emprunts</b> et l'envoi d'emails de rappel aux emprunteurs.
         </BListGroupItem>
       </BListGroup>
 <!--      </BCollapse>-->
