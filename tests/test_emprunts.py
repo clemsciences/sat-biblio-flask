@@ -4,8 +4,12 @@ retour d'un ouvrage et nouvel emprunt du même ouvrage.
 """
 import datetime
 
-from sat_biblio_server.database import db, EmpruntLivre2023DB
+from sat_biblio_server.database import books_2023, db, EmpruntLivre2023DB
+from sat_biblio_server.database.books_2023 import aujourd_hui
 from sat_biblio_server.routes.borrowing_routes import date_du_formulaire
+
+# Relative à aujourd'hui : une date fixe finirait par tomber avant la date d'emprunt.
+ECHEANCE = aujourd_hui() + datetime.timedelta(days=30)
 
 
 def test_date_du_formulaire():
@@ -18,7 +22,18 @@ def test_date_du_formulaire():
     assert date_du_formulaire(None) is None
 
 
-def emprunter(client, utilisateurs, id_enregistrement, date="2027-01-15T21:33:00.000Z"):
+def test_aujourd_hui_est_le_jour_de_tours(monkeypatch):
+    """0 h 30 à Tours le 1er janvier : un serveur à l'heure UTC est encore au 31 décembre."""
+    class Horloge(datetime.datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return datetime.datetime(2026, 12, 31, 23, 30, tzinfo=datetime.timezone.utc).astimezone(tz)
+
+    monkeypatch.setattr(books_2023.datetime, "datetime", Horloge)
+    assert aujourd_hui() == datetime.date(2027, 1, 1)
+
+
+def emprunter(client, utilisateurs, id_enregistrement, date=f"{ECHEANCE}T12:00:00.000Z"):
     return client.post("/borrowings/", headers=utilisateurs["gestionnaire"],
                        json={"borrower": utilisateurs.ids["lecteur"], "record": id_enregistrement,
                              "comment": "", "dateComebackExpected": date})
@@ -29,8 +44,8 @@ def test_creer_un_emprunt_depuis_le_formulaire(app, client, utilisateurs, ouvrag
     assert reponse.status_code == 201, reponse.get_json()
     with app.app_context():
         emprunt = db.session.get(EmpruntLivre2023DB, reponse.get_json()["id"])
-        assert emprunt.date_retour_prevu == datetime.date(2027, 1, 15)
-        assert emprunt.date_emprunt == datetime.date.today()
+        assert emprunt.date_retour_prevu == ECHEANCE
+        assert emprunt.date_emprunt == aujourd_hui()
         assert emprunt.id_gestionnaire == utilisateurs.ids["gestionnaire"]
         assert emprunt.id_emprunteur == utilisateurs.ids["lecteur"]
 
@@ -45,9 +60,9 @@ def test_un_ouvrage_emprunte_puis_rendu_peut_etre_emprunte_a_nouveau(app, client
     deja = emprunter(client, utilisateurs, ouvrages[0]).get_json()
     assert not deja["success"]
 
-    aujourd_hui = datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z")
+    maintenant = datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z")
     reponse = client.put(f"/borrowings/{id_emprunt}/", headers=utilisateurs["gestionnaire"],
-                         json={"borrowing": {"date_retour_prevu": "2027-01-15", "date_retour_reel": aujourd_hui,
+                         json={"borrowing": {"date_retour_prevu": str(ECHEANCE), "date_retour_reel": maintenant,
                                              "commentaire": ""}})
     assert reponse.status_code == 200, reponse.get_json()
     with app.app_context():
@@ -60,7 +75,7 @@ def test_un_ouvrage_emprunte_puis_rendu_peut_etre_emprunte_a_nouveau(app, client
 
 def test_seul_un_gestionnaire_cree_un_emprunt(client, utilisateurs, ouvrages):
     donnees = {"borrower": utilisateurs.ids["lecteur"], "record": ouvrages[0], "comment": "",
-               "dateComebackExpected": "2027-01-15"}
+               "dateComebackExpected": str(ECHEANCE)}
     assert client.post("/borrowings/", json=donnees).status_code == 401
     assert client.post("/borrowings/", json=donnees, headers=utilisateurs["editeur"]).status_code == 403
     assert client.post("/borrowings/", json=donnees, headers=utilisateurs["gestionnaire"]).status_code == 201
@@ -118,7 +133,7 @@ def test_seul_un_gestionnaire_modifie_ou_supprime_un_emprunt(app, client, utilis
     with app.app_context():
         emprunt = db.session.get(EmpruntLivre2023DB, id_emprunt)
         assert emprunt is not None
-        assert emprunt.date_retour_prevu == datetime.date(2027, 1, 15)
+        assert emprunt.date_retour_prevu == ECHEANCE
 
     assert client.put(url, json=modification, headers=utilisateurs["gestionnaire"]).status_code == 200
     assert client.delete(url, headers=utilisateurs["gestionnaire"]).status_code == 204

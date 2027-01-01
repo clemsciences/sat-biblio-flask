@@ -5,7 +5,6 @@
 import datetime
 import json
 from typing import Optional
-from zoneinfo import ZoneInfo
 
 from flask import redirect, session, request
 
@@ -20,6 +19,7 @@ from sat_biblio_server.sessions import UserSess
 from sat_biblio_server import sat_biblio, UserDB, EmpruntLivre2023DB, ReferenceBibliographiqueLivre2023DB, \
     Enregistrement2023DB
 from sat_biblio_server.database import db
+from sat_biblio_server.database.books_2023 import FUSEAU_HORAIRE, aujourd_hui
 from sat_biblio_server.data.models_2023 import EmpruntLivre
 from sat_biblio_server.routes import get_pagination, validation_connexion_et_retour_defaut, \
     validation_droit_et_retour_defaut
@@ -28,8 +28,6 @@ import sat_biblio_server.data.validation as dv
 from sqlalchemy import or_
 
 __author__ = ["Clément Besnier <clem@clementbesnier.fr>", ]
-
-FUSEAU_HORAIRE = ZoneInfo("Europe/Paris")
 
 
 def date_du_formulaire(valeur) -> Optional[datetime.date]:
@@ -99,10 +97,10 @@ class BorrowingsHelper:
             pass
         elif on_time == "true":
             the_query = the_query.filter(
-                or_(EmpruntLivre2023DB.date_retour_prevu > datetime.date.today(),
+                or_(EmpruntLivre2023DB.date_retour_prevu > aujourd_hui(),
                     EmpruntLivre2023DB.rendu == True))
         elif late == "true":
-            the_query = the_query.filter(EmpruntLivre2023DB.date_retour_prevu <= datetime.date.today())
+            the_query = the_query.filter(EmpruntLivre2023DB.date_retour_prevu <= aujourd_hui())
 
         rendu = request.args.get("rendu")
         if rendu:
@@ -173,10 +171,10 @@ def borrowings():
             pass
         elif on_time == "true":
             query = query.filter(
-                or_(EmpruntLivre2023DB.date_retour_prevu > datetime.date.today(),
+                or_(EmpruntLivre2023DB.date_retour_prevu > aujourd_hui(),
                     EmpruntLivre2023DB.rendu == True))
         elif late == "true":
-            query = query.filter(EmpruntLivre2023DB.date_retour_prevu <= datetime.date.today())
+            query = query.filter(EmpruntLivre2023DB.date_retour_prevu <= aujourd_hui())
 
         rendu = request.args.get("rendu")
         if rendu:
@@ -317,7 +315,7 @@ def borrowing(id_: int):
                 #     borrowing_db.rendu = borrowing_data["rendu"]
 
                 if "date_retour_reel" in borrowing_data:
-                    today = datetime.date.today()
+                    today = aujourd_hui()
                     try:
                         borrowing_db.date_retour_reel = date_du_formulaire(borrowing_data["date_retour_reel"])
                         if borrowing_db.date_retour_reel:
