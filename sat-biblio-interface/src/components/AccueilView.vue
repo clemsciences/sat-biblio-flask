@@ -31,6 +31,8 @@
       Consulter le catalogue
     </BButton>
 
+    <HorairesOuverture/>
+
     <div>
       <a href="#new-tool" class="mx-2">Raisons de ce nouvel outil</a>
       <!--<a href="#video-introduction" class="mx-2">Vidéo d'introduction</a>-->
@@ -229,10 +231,11 @@ alt=""/>
 
 import {mapState} from "vuex";
 import {getRightString} from "@/services/rights";
+import HorairesOuverture from "@/components/HorairesOuverture.vue";
 import {BButton, BContainer, BImg, BListGroup, BListGroupItem} from "bootstrap-vue-next";
 export default {
 name: "AccueilView",
-  components: {BListGroupItem, BListGroup, BImg, BButton, BContainer},
+  components: {HorairesOuverture, BListGroupItem, BListGroup, BImg, BButton, BContainer},
   data() {
     return {
       showVideo: false

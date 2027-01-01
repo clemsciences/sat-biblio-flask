@@ -96,6 +96,7 @@ declare module 'vue' {
     FilterCount: typeof import('./src/components/visuel/FilterCount.vue')['default']
     FiltreMotsClefs: typeof import('./src/components/mots_clefs/FiltreMotsClefs.vue')['default']
     GestionnaireView: typeof import('./src/components/admin/GestionnaireView.vue')['default']
+    HorairesOuverture: typeof import('./src/components/HorairesOuverture.vue')['default']
     IBiBook: typeof import('~icons/bi/book')['default']
     IBiBoxArrowUpRight: typeof import('~icons/bi/box-arrow-up-right')['default']
     IBiFileEarmark: typeof import('~icons/bi/file-earmark')['default']
