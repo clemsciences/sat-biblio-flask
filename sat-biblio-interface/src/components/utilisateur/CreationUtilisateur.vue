@@ -9,7 +9,8 @@
       <BFormGroup label="Nom">
         <BFormInput v-model="family_name"/>
       </BFormGroup>
-      <BFormGroup label="Adresse email">
+      <BFormGroup label="Adresse email"
+                  description="Elle sert à valider votre compte. Si vous empruntez un livre, vous y recevrez une confirmation et, si besoin, des rappels pour le retour.">
         <BFormInput v-model="email"/>
       </BFormGroup>
       <BFormGroup label="Mot de passe">

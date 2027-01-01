@@ -51,6 +51,13 @@ def test_creer_un_emprunt_depuis_le_formulaire(app, client, utilisateurs, ouvrag
         assert emprunt.id_emprunteur == utilisateurs.ids["lecteur"]
 
 
+def test_l_email_d_emprunt_annonce_les_rappels(app, client, utilisateurs, ouvrages):
+    with app.app_context(), mail.record_messages() as messages:
+        assert emprunter(client, utilisateurs, ouvrages[0]).status_code == 201
+    assert len(messages) == 1
+    assert "email de rappel" in messages[0].html
+
+
 def test_date_de_retour_illisible(client, utilisateurs, ouvrages):
     reponse = emprunter(client, utilisateurs, ouvrages[0], date="bientôt")
     assert reponse.status_code == 400
