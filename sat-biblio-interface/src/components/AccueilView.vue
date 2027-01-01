@@ -251,8 +251,4 @@ name: "AccueilView",
 .calendrier-compact {
   max-width: 42rem;
 }
-/* La barre de navigation reste en haut de l'écran : elle ne doit pas cacher le titre visé. */
-#calendrier, #new-tool {
-  scroll-margin-top: 5rem;
-}
 </style>

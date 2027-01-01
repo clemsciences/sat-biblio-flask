@@ -6,6 +6,21 @@ test.describe('Navigation publique (sans connexion)', () => {
     await expect(page).toHaveTitle(/sat|biblio/i)
   })
 
+  for (const [lien, titre] of [['Voir le calendrier', "Horaires d'ouverture"],
+    ['Raisons de ce nouvel outil', 'Pourquoi passer à ce nouvel outil ?']]) {
+    test(`« ${lien} » amène au bon endroit, sans passer sous la barre de navigation`, async ({ page }) => {
+      await page.goto('/')
+      await page.getByText(lien, { exact: true }).click()
+      const ecart = async () => {
+        const barre = await page.locator('nav').first().boundingBox()
+        const bloc = await page.getByRole('heading', { name: titre }).boundingBox()
+        return bloc.y - (barre.y + barre.height)
+      }
+      await expect.poll(ecart).toBeLessThan(60)
+      expect(await ecart()).toBeGreaterThanOrEqual(0)
+    })
+  }
+
   test('la liste des enregistrements est accessible', async ({ page }) => {
     await page.goto('/enregistrement/liste')
     // Au moins un tableau ou message de contenu doit être présent

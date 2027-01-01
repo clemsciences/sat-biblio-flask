@@ -69,8 +69,10 @@ const router = createRouter({
     history: createWebHistory(),
     scrollBehavior(to, from, savedPosition) {
         if (to.hash) {
+            // Comme scroll-padding-top dans App.vue : on s'arrête sous la barre de navigation.
             return {
                 el: to.hash,
+                top: 72,
             }
         }
         if (savedPosition) {
