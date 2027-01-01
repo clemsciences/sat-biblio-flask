@@ -47,11 +47,7 @@
       ></iframe>
     </div>
 
-    <BCard id="calendrier" class="shadow-sm">
-      <HorairesOuverture/>
-    </BCard>
-
-    <div class="d-flex flex-wrap justify-content-center align-items-center mt-5" id="book-images">
+    <div class="d-flex flex-wrap justify-content-center align-items-center mt-2" id="book-images">
 
     <BImg
         class="m-3 img-fluid"
@@ -170,6 +166,10 @@
 <!--      <BImg src="bht_livres_4.jpg" class="m-3 img-fluid" style="max-width: 200px" alt="Livres sur étagère"/>-->
     </div>
 
+    <BCard id="calendrier" class="calendrier-compact mx-auto mt-4">
+      <HorairesOuverture/>
+    </BCard>
+
     <!-- Bouton toggle et collapsible (placé plus bas à gauche) -->
     <div class="text-start mt-5" id="new-tool">
 <!--      <BButton v-b-toggle.collapse-why variant="info" size="sm">-->
@@ -247,6 +247,9 @@ name: "AccueilView",
 .presentation {
   max-width: 45rem;
   text-align: center;
+}
+.calendrier-compact {
+  max-width: 42rem;
 }
 /* La barre de navigation reste en haut de l'écran : elle ne doit pas cacher le titre visé. */
 #calendrier, #new-tool {

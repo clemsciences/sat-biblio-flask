@@ -13,9 +13,10 @@ export function aujourdHui(maintenant = new Date()) {
 
 /**
  * Les semaines (du lundi au dimanche) du mois situé `decalage` mois après celui de `jour`.
- * Chaque case est null hors du mois, sinon {date, numero, horaire, fermeture}.
+ * Chaque case est null hors du mois, sinon {date, numero, horaire, fermeture, ouvertures}.
+ * Une fermeture n'annule que l'horaire habituel : une ouverture exceptionnelle reste affichée.
  */
-export function calendrierDuMois(jour, decalage, fermetures = []) {
+export function calendrierDuMois(jour, decalage, fermetures = [], ouvertures = []) {
   const [annee, mois] = jour.split("-").map(Number);
   const premier = new Date(Date.UTC(annee, mois - 1 + decalage, 1));
   const a = premier.getUTCFullYear(), m = premier.getUTCMonth();
@@ -27,6 +28,7 @@ export function calendrierDuMois(jour, decalage, fermetures = []) {
       date, numero,
       horaire: HORAIRES[new Date(Date.UTC(a, m, numero)).getUTCDay()] || null,
       fermeture: fermetures.find((f) => f.date_debut <= date && date <= f.date_fin) || null,
+      ouvertures: ouvertures.filter((o) => o.date === date),
     });
   }
   while (cases.length % 7) cases.push(null);
@@ -43,4 +45,26 @@ export function dateLisible(date) {
 export function periodeLisible({date_debut, date_fin}) {
   return date_debut === date_fin ? `le ${dateLisible(date_debut)}`
     : `du ${dateLisible(date_debut)} au ${dateLisible(date_fin)}`;
+}
+
+/** « 14:30 » → « 14h30 », « 18:00 » → « 18h ». */
+export function heureLisible(heure) {
+  const [h, m] = heure.split(":");
+  return `${Number(h)}h${m === "00" ? "" : m}`;
+}
+
+export function horaireHabituel(date) {
+  return HORAIRES[new Date(`${date}T00:00:00Z`).getUTCDay()] || null;
+}
+
+/** La phrase qui annonce une fermeture, l'annulation d'un horaire habituel ou une ouverture. */
+export function annonce(exception) {
+  const motif = exception.motif ? ` : ${exception.motif}` : "";
+  if (exception.date) {
+    return `Ouverture exceptionnelle le ${dateLisible(exception.date)}, `
+      + `${heureLisible(exception.heure_debut)}-${heureLisible(exception.heure_fin)}${motif}`;
+  }
+  const horaire = exception.date_debut === exception.date_fin && horaireHabituel(exception.date_debut);
+  return horaire ? `Pas d'ouverture le ${dateLisible(exception.date_debut)} (${horaire} d'habitude)${motif}`
+    : `Fermé ${periodeLisible(exception)}${motif}`;
 }

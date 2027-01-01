@@ -1,4 +1,4 @@
-"""Fermetures exceptionnelles : lecture publique, modification réservée au gestionnaire."""
+"""Fermetures et ouvertures exceptionnelles : lecture publique, modification réservée au gestionnaire."""
 import datetime
 
 import pytest
@@ -57,3 +57,31 @@ def test_les_mois_passes_ne_sont_pas_renvoyes(app, client):
             db.session.add(FermetureDB(date_debut=datetime.date(*debut), date_fin=datetime.date(*fin), motif=""))
         db.session.commit()
     assert [f["date_debut"] for f in client.get("/closures/").get_json()["fermetures"]] == ["2026-12-24", "2027-01-05"]
+
+
+OUVERTURE = {"date": "2027-01-21", "heure_debut": "14:00", "heure_fin": "17:30"}
+
+
+def test_ouverture_ajouter_lire_et_retirer(client, utilisateurs):
+    gestionnaire = utilisateurs["gestionnaire"]
+    reponse = client.post("/openings/", json={**OUVERTURE, "motif": "Atelier"}, headers=gestionnaire)
+    assert reponse.status_code == 201
+    id_ = reponse.get_json()["ouverture"]["id"]
+    assert client.get("/openings/").get_json()["ouvertures"] == [{"id": id_, **OUVERTURE, "motif": "Atelier"}]
+    assert client.delete(f"/openings/{id_}/", headers=gestionnaire).status_code == 200
+    assert client.get("/openings/").get_json()["ouvertures"] == []
+    assert client.delete(f"/openings/{id_}/", headers=gestionnaire).status_code == 404
+
+
+def test_ouverture_droits(client, utilisateurs):
+    for en_tetes, statut in (({}, 401), (utilisateurs["editeur"], 403)):
+        assert client.post("/openings/", json=OUVERTURE, headers=en_tetes).status_code == statut
+        assert client.delete("/openings/1/", headers=en_tetes).status_code == statut
+
+
+@pytest.mark.parametrize("data", [
+    {"date": None}, {"heure_debut": ""}, {"heure_fin": "25:00"}, {"heure_fin": 17}, {"heure_fin": "14:00"},
+    {"date": "2027-01-14"}, {"motif": "x" * 201}])
+def test_ouverture_refusee(client, utilisateurs, data):
+    assert client.post("/openings/", json={**OUVERTURE, **data},
+                       headers=utilisateurs["gestionnaire"]).status_code == 400

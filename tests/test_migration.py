@@ -49,7 +49,7 @@ def test_aller_retour(tmp_path):
 
 
 def test_fermetures(tmp_path):
-    """f2d9b6a4c813 crée exactement la table du modèle, et s'annule."""
+    """f2d9b6a4c813 crée exactement les tables des modèles, et s'annule."""
     class ConfigMigration(Config):
         SQLALCHEMY_DATABASE_URI = f"sqlite:///{tmp_path / 'fermetures.sqlite3'}"
         SQLALCHEMY_ECHO = False
@@ -57,16 +57,17 @@ def test_fermetures(tmp_path):
     def differences():
         with db.engine.connect() as connexion:
             return [d for d in compare_metadata(MigrationContext.configure(connexion), db.metadata)
-                    if "Fermeture" in repr(d)]
+                    if "Fermeture" in repr(d) or "Ouverture" in repr(d)]
 
     assert str(tmp_path) in ConfigMigration.SQLALCHEMY_DATABASE_URI
     app = create_app(ConfigMigration)
     with app.app_context():
         db.create_all()
         db.session.execute(db.text('DROP TABLE "Fermeture"'))
+        db.session.execute(db.text('DROP TABLE "Ouverture"'))
         db.session.commit()
         stamp(directory=MIGRATIONS, revision="c4e7a9d2b318")
         upgrade(directory=MIGRATIONS, revision="f2d9b6a4c813")
         assert differences() == []
         downgrade(directory=MIGRATIONS, revision="c4e7a9d2b318")
-        assert len(differences()) == 1
+        assert len(differences()) == 2

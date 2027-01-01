@@ -71,7 +71,7 @@ export function resendConfirmationEmail(id, token) {
 
 // endregion
 
-// region fermetures exceptionnelles
+// region fermetures et ouvertures exceptionnelles
 export function retrieveClosures() {
   return api.get("/closures/");
 }
@@ -82,6 +82,18 @@ export function createClosure(fermeture, token) {
 
 export function deleteClosure(id, token) {
   return api.delete(`/closures/${id}/`, { headers: { Authorization: `Bearer ${token}` } });
+}
+
+export function retrieveOpenings() {
+  return api.get("/openings/");
+}
+
+export function createOpening(ouverture, token) {
+  return api.post("/openings/", ouverture, { headers: { Authorization: `Bearer ${token}` } });
+}
+
+export function deleteOpening(id, token) {
+  return api.delete(`/openings/${id}/`, { headers: { Authorization: `Bearer ${token}` } });
 }
 // endregion
 
