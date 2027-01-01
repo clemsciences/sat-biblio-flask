@@ -56,6 +56,7 @@ import SatSubscription from "@/components/societaire/SatSubscription.vue";
 import MergeAuthors from "@/components/admin/MergeAuthors.vue";
 import MergePublishers from "@/components/admin/MergePublishers.vue";
 import MergeKeywords from "@/components/admin/MergeKeywords.vue";
+import LettreInformation from "@/components/admin/LettreInformation.vue";
 import ListeThematiques from "@/components/thematiques/ListeThematiques.vue";
 import LireThematique from "@/components/thematiques/LireThematique.vue";
 import ListeDemandes from "@/components/demandes/ListeDemandes.vue";
@@ -438,6 +439,12 @@ const router = createRouter({
             name: "merge-keywords",
             path: '/gestionnaire/mots-clefs',
             component: MergeKeywords,
+            meta: {needAuth: true, reachableFrom: rights.gestionnaire}
+        },
+        {
+            name: "newsletter",
+            path: '/gestionnaire/lettre-information',
+            component: LettreInformation,
             meta: {needAuth: true, reachableFrom: rights.gestionnaire}
         },
         {

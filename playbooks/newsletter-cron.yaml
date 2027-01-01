@@ -1,0 +1,75 @@
+# Installe le cron qui envoie la lettre d'information au début du mois (`flask lettre envoyer --envoyer`).
+#
+#   cd playbooks
+#   ansible-playbook -i inventory.ini newsletter-cron.yaml -k -K
+#   ansible-playbook -i inventory.ini newsletter-cron.yaml -k -K -e etat=absent    # le retire
+#
+# À lancer après le déploiement du code et de la migration e7c1a5d3f928. Avant d'installer le cron, le
+# playbook affiche les destinataires et demande confirmation ; lui-même n'envoie rien.
+# Le cron n'envoie rien tant que l'envoi n'est pas activé sur la page « Lettre d'information ».
+# Résultats sur le serveur : journalctl -t sat-biblio-lettre
+- name: Cron de la lettre d'information
+  hosts: societearcheotouraine
+  remote_user: debian
+  gather_facts: false
+  vars:
+    etat: present
+    # Dossier du dépôt servi par mod_wsgi (celui que wsgi.py ajoute à sys.path), et son venv.
+    dossier_application: /home/debian/sat-biblio-flask-vue3
+    venv: "{{ dossier_application }}/venv_sat"
+    # Propriétaire de la base de production : la commande y note les lettres parties.
+    utilisateur: www-data
+    heure: "9"
+    minute: "0"
+    # Plusieurs jours de suite : un passage en échec est repris le lendemain, sans doublon.
+    jours: "1-5"
+    commande: "{{ venv }}/bin/flask --app app_server lettre envoyer"
+  tasks:
+    - name: Vérifier et confirmer avant l'installation
+      when: etat == 'present'
+      block:
+        - name: Vérifier que le dossier de l'application et son venv existent
+          ansible.builtin.command:
+            argv: [test, -f, "{{ item }}"]
+          loop:
+            - "{{ dossier_application }}/app_server.py"
+            - "{{ venv }}/bin/flask"
+          changed_when: false
+          check_mode: false
+
+        - name: Lister les lettres qui partiraient, sans rien envoyer
+          become: true
+          become_user: "{{ utilisateur }}"
+          ansible.builtin.shell:
+            cmd: "{{ commande }}"
+            chdir: "{{ dossier_application }}"
+          register: apercu
+          changed_when: false
+          failed_when: "'relancer avec --envoyer' not in apercu.stdout"
+          check_mode: false
+
+        - name: Afficher les lettres qui partiraient
+          ansible.builtin.debug:
+            msg: "{{ apercu.stdout_lines + apercu.stderr_lines }}"
+
+        - name: Demander confirmation
+          ansible.builtin.pause:
+            prompt: "La lettre partira au début de chaque mois si l'envoi est activé dans SAT-Biblio. Taper « oui » pour l'installer"
+          register: reponse
+
+        - name: S'arrêter sans confirmation
+          ansible.builtin.assert:
+            that: reponse.user_input | default('') | trim | lower == 'oui'
+            fail_msg: Cron non installé.
+            quiet: true
+
+    - name: Installer ou retirer le cron
+      become: true
+      ansible.builtin.cron:
+        name: sat-biblio lettre d'information
+        user: "{{ utilisateur }}"
+        hour: "{{ heure }}"
+        minute: "{{ minute }}"
+        day: "{{ jours }}"
+        job: "cd {{ dossier_application }} && {{ commande }} --envoyer 2>&1 | logger -t sat-biblio-lettre"
+        state: "{{ etat }}"

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ lettre.titre }}</title>
+</head>
+<body style="font-family: sans-serif; line-height: 1.5; max-width: 40em;">
+<h1 style="font-size: 1.4em;">{{ lettre.titre }}</h1>
+{% if introduction %}<p>{{ introduction }}</p>{% endif %}
+{% if lettre.ouvrages %}
+<h2 style="font-size: 1.15em;">Nouveaux ouvrages au catalogue ({{ lettre.nombre_ouvrages }})</h2>
+<ul>
+{% for ouvrage in lettre.ouvrages %}
+    <li><a href="{{ site }}/catalogue/lire/{{ ouvrage.id }}">{{ ouvrage.reference.titre or "Sans titre" }}</a>{% if ouvrage.reference.authors_form %}, {{ ouvrage.reference.authors_form }}{% endif %}{% if ouvrage.reference.annee %}, {{ ouvrage.reference.annee }}{% endif %}{% if ouvrage.cote %} (cote {{ ouvrage.cote }}){% endif %}</li>
+{% endfor %}
+</ul>
+{% if lettre.nombre_ouvrages > lettre.ouvrages | length %}<p>… et {{ lettre.nombre_ouvrages - lettre.ouvrages | length }} autre(s), à retrouver dans <a href="{{ site }}/catalogue">le catalogue</a>.</p>{% endif %}
+{% endif %}
+{% if contributeur and lettre.thematiques %}
+<h2 style="font-size: 1.15em;">Nouvelles thématiques</h2>
+<ul>
+{% for thematique in lettre.thematiques %}
+    <li><a href="{{ site }}/thematiques/{{ thematique.id }}">{{ thematique.titre }}</a></li>
+{% endfor %}
+</ul>
+{% endif %}
+{% if contributeur and lettre.demandes %}
+<h2 style="font-size: 1.15em;">Nouvelles demandes bibliographiques</h2>
+<ul>
+{% for demande in lettre.demandes %}
+    <li><a href="{{ site }}/demandes-bibliographiques/{{ demande.id }}">{{ demande.objet }}</a></li>
+{% endfor %}
+</ul>
+{% endif %}
+{% if versions %}
+<h2 style="font-size: 1.15em;">Ce qui change dans SAT-Biblio</h2>
+<p>{{ versions }}</p>
+{% endif %}
+<p>L'équipe de la Bibliothèque d'Histoire de la Touraine, <a href="{{ site }}">{{ site | replace("https://", "") }}</a></p>
+<p style="font-size: 0.85em; color: #555;">Vous recevez cette lettre parce que vous avez un compte sur SAT-Biblio.
+<a href="{{ lien_desinscription }}">Ne plus la recevoir</a></p>
+</body>
+</html>

@@ -125,3 +125,9 @@ def send_late_borrowing(user: UserDB, reference: ReferenceBibliographiqueLivre20
 def send_borrowing_soon_finished(user: UserDB, reference: ReferenceBibliographiqueLivre2023DB, borrowing: EmpruntLivre2023DB):
     return _envoyer_rappel("Retour prochain d'un livre à la BHT", "mails/borrowing_soon_finished.html",
                            user, reference, borrowing)
+
+
+def envoyer_lettre(user: UserDB, sujet: str, html: str, lien_desinscription: str) -> bool:
+    msg = Message(sujet, sender=SENDER, html=html, extra_headers={"List-Unsubscribe": f"<{lien_desinscription}>"})
+    msg.add_recipient((f"{user.first_name} {user.family_name}", user.email))
+    return send_email(msg, user.email)

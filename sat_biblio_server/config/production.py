@@ -55,6 +55,8 @@ class Config:
     # SERVER_NAME to an empty string yields None, which disables that filtering — this
     # is what makes the stack reachable on http://localhost:5000/.
     SERVER_NAME = os.environ.get("SERVER_NAME", "api.satbiblio.clementbesnier.eu") or None
+    # Liens des e-mails envoyés par les commandes du cron, hors de toute requête.
+    PREFERRED_URL_SCHEME = "https"
     VUE_SERVER_NAME = os.environ.get("VUE_SERVER_NAME", "bht.societearcheotouraine.fr")
 
     # region sqlalchemy
