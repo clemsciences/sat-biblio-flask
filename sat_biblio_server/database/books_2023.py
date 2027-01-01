@@ -299,6 +299,8 @@ class EmpruntLivre2023DB(db.Model):
     date_retour_prevu = db.Column(db.Date)
     date_retour_reel = db.Column(db.Date)
     rendu = db.Column(db.Boolean)
+    # Dernier e-mail de rappel envoyé (commande `flask emprunts relancer`).
+    date_dernier_rappel = db.Column(db.Date)
 
     def __repr__(self):
         date_string = ""
