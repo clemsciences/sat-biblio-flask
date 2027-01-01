@@ -2,51 +2,41 @@
   <BContainer class="text-center my-5">
     <h2 class="mb-4">Catalogue en ligne de la Bibliothèque d'Histoire de la Touraine - BHT</h2>
 
-    <!-- Connection Info -->
-    <div v-if="connected">
-      <h3>Connexion</h3>
-      <p>
-        Vous êtes connecté en tant que
-        <b>{{ connectionInfo.first_name }} {{ connectionInfo.family_name }}</b>
-        (<i>{{ connectionInfo.email }}</i>). Vous êtes
-        <b>{{ rightString }}</b>.
-      </p>
-    </div>
-
-    <!-- Description -->
-    <p class="lead mt-4">
+    <p class="lead presentation mx-auto">
       Bienvenue sur SatBiblio, une application web qui permet de consulter et de gérer
       le catalogue de la bibliothèque de la Société Archéologique de Touraine.
     </p>
 
-    <!-- Bouton central -->
-    <BButton
-      variant="primary"
-      size="lg"
-      href="/catalogue"
-      class="my-4"
-    >
-<!--      <BIcon icon="book"></BIcon>-->
+    <BButton variant="primary" size="lg" href="/catalogue" class="mt-3 mb-4">
       <IBiBook/>
       Consulter le catalogue
     </BButton>
 
-    <div>
+    <div class="d-flex flex-wrap justify-content-center gap-2 actions">
+      <template v-if="!connected">
+        <BButton variant="outline-primary" to="/utilisateur/creer">S'inscrire</BButton>
+        <BButton variant="outline-primary" :to="{name: 'utilisateur-connexion'}">Se connecter</BButton>
+      </template>
+      <BButton variant="outline-primary" href="#calendrier">Voir le calendrier</BButton>
+    </div>
+    <p v-if="connected" class="small text-muted text-center mt-3 mb-0">
+      Connecté en tant que <b>{{ connectionInfo.first_name }} {{ connectionInfo.family_name }}</b>
+      ({{ connectionInfo.email }}), {{ rightString }}.
+    </p>
+
+    <div class="mt-4">
       <a href="#new-tool" class="mx-2">Raisons de ce nouvel outil</a>
       <!--<a href="#video-introduction" class="mx-2">Vidéo d'introduction</a>-->
       <a href="/conception" class="mx-2">Conception</a>
       <a href="/liens" class="mx-2">Liens utiles</a>
     </div>
 
-    <BButton variant="secondary"
-    size="md"
-    class="my-4"
-    @click="showVideo = !showVideo">
+    <BButton variant="secondary" size="md" class="my-4" @click="showVideo = !showVideo">
       <IBiFilePlay />
       {{ showVideo ? "Cacher la vidéo d'introduction" : "Voir la vidéo d'introduction" }}
     </BButton>
 
-    <div v-if="showVideo" id="video-introduction" class="ratio ratio-16x9 mx-auto my-4" style="max-width: 560px">
+    <div v-if="showVideo" id="video-introduction" class="ratio ratio-16x9 mx-auto mb-4" style="max-width: 560px">
       <iframe
         src="https://www.youtube.com/embed/nqsV88Uqhpg?si=6IzUGsdQaHQw-6gX"
         title="YouTube video player"
@@ -57,9 +47,9 @@
       ></iframe>
     </div>
 
-    <div class="d-flex flex-wrap justify-content-center align-items-center mt-5" id="book-images">
+    <div class="d-flex flex-wrap justify-content-center align-items-center mt-2" id="book-images">
 
-    <BImgf
+    <BImg
         class="m-3 img-fluid"
     sizes="(max-width: 200px) 100vw, 200px"
     srcset="
@@ -176,6 +166,10 @@
 <!--      <BImg src="bht_livres_4.jpg" class="m-3 img-fluid" style="max-width: 200px" alt="Livres sur étagère"/>-->
     </div>
 
+    <BCard id="calendrier" class="calendrier-compact mx-auto mt-4">
+      <HorairesOuverture/>
+    </BCard>
+
     <!-- Bouton toggle et collapsible (placé plus bas à gauche) -->
     <div class="text-start mt-5" id="new-tool">
 <!--      <BButton v-b-toggle.collapse-why variant="info" size="sm">-->
@@ -229,10 +223,11 @@ alt=""/>
 
 import {mapState} from "vuex";
 import {getRightString} from "@/services/rights";
-import {BButton, BContainer, BImg, BListGroup, BListGroupItem} from "bootstrap-vue-next";
+import HorairesOuverture from "@/components/HorairesOuverture.vue";
+import {BButton, BCard, BContainer, BImg, BListGroup, BListGroupItem} from "bootstrap-vue-next";
 export default {
 name: "AccueilView",
-  components: {BListGroupItem, BListGroup, BImg, BButton, BContainer},
+  components: {HorairesOuverture, BListGroupItem, BListGroup, BImg, BButton, BCard, BContainer},
   data() {
     return {
       showVideo: false
@@ -249,6 +244,11 @@ name: "AccueilView",
 </script>
 
 <style scoped>
-
-
+.presentation {
+  max-width: 45rem;
+  text-align: center;
+}
+.calendrier-compact {
+  max-width: 42rem;
+}
 </style>
