@@ -7,11 +7,15 @@ L'administrateur choisit qui la reçoit." id="id-lettre-information">
 
     <BAlert v-if="message" :variant="messageVariant" :model-value="true" class="mb-3">{{ message }}</BAlert>
 
-    <BFormCheckbox switch id="lettre-active" class="mb-3" :model-value="active === true"
+    <BFormCheckbox switch id="lettre-active" :model-value="active === true"
                    :disabled="active === null || activation" @update:model-value="activer">
       Envoi de la lettre d'information
       <b v-if="active !== null">{{ active ? "activé" : "désactivé" }}</b>
     </BFormCheckbox>
+    <p class="small text-muted mb-3">
+      Une fois l'envoi activé, la lettre du mois précédent part automatiquement au début du mois, sans mot
+      d'introduction. Vous pouvez aussi l'envoyer vous-même ci-dessous : personne ne la reçoit deux fois.
+    </p>
 
     <BCard title="Destinataires" class="mb-3">
       <p class="small text-muted mb-2">

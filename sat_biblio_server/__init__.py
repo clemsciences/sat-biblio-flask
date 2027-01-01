@@ -227,9 +227,11 @@ def create_app(config):
     # migration
     migrate.init_app(app, db)
 
-    # commandes `flask emprunts …`
+    # commandes `flask emprunts …` et `flask lettre …`
     from sat_biblio_server.commandes_emprunts import emprunts_cli
+    from sat_biblio_server.commandes_lettre import lettre_cli
     app.cli.add_command(emprunts_cli)
+    app.cli.add_command(lettre_cli)
 
     @lm.user_loader
     def load_user(user_id):

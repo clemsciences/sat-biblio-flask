@@ -114,6 +114,11 @@ def destinataires_restants(mois: str):
                                UserDB.id.notin_(deja)).order_by(UserDB.id).all()
 
 
+def destinataires_de(lettre: Lettre):
+    """Ceux à qui il reste à envoyer cette lettre, et pour qui elle n'est pas vide."""
+    return [user for user in destinataires_restants(lettre.mois) if not lettre.est_vide(est_contributeur(user))]
+
+
 def envoyer(lettre: Lettre):
     """Renvoie (nombre d'envois, nombre d'échecs). Un nouvel appel ne reprend que ce qui n'est pas parti."""
     envoyes = echecs = 0

@@ -3,12 +3,14 @@ import datetime
 import re
 
 import pytest
+import requests
 from flask_jwt_extended import create_access_token
 
 from sat_biblio_server import mail
 from sat_biblio_server.database import (db, DemandeBibliographiqueDB, EventEnum, LogEventDB, ThematiqueDB, UserDB)
 from sat_biblio_server.database.lettre_information import activer_lettre
-from sat_biblio_server.managers import lettre_information as li
+from sat_biblio_server.managers import lettre_information as li, notes_de_version
+from sat_biblio_server.managers.notes_de_version import notes_du_mois
 from sat_biblio_server.utils import UserRight
 
 MOIS = "2026-11"
@@ -182,3 +184,56 @@ def test_texte_en_html():
     html = str(li.texte_en_html("Voir https://a.fr/x?a=1&b=2.\n  • <script>"))
     assert '<a href="https://a.fr/x?a=1&amp;b=2">' in html
     assert "<br>\n&nbsp;&nbsp;• &lt;script&gt;" in html
+
+
+VERSIONS = [
+    {"tag_name": "b", "published_at": "2026-11-20T10:00:00Z", "body": "# Titre\r\n- **gras** `code`\r\n"
+                                                                     "    - [lien](https://a.fr)"},
+    {"tag_name": "a", "name": "v1", "published_at": "2026-10-31T23:30:00Z", "body": "1"},   # le 1er à Tours
+    {"tag_name": "c", "published_at": "2026-11-30T23:30:00Z", "body": "trop tard"},
+    {"tag_name": "d", "published_at": "2026-11-21T10:00:00Z", "body": "brouillon", "draft": True}]
+
+
+def test_notes_du_mois():
+    assert notes_du_mois(VERSIONS, MOIS) == "v1\n1\n\nb\nTitre\n• gras code\n    • lien (https://a.fr)"
+    assert notes_du_mois(VERSIONS, "2025-01") == ""
+
+
+@pytest.fixture
+def commande(app, monkeypatch):
+    """Lance `flask lettre envoyer` comme le cron : hors de toute requête, sans accès à GitHub."""
+    monkeypatch.setattr(notes_de_version, "telecharger_versions", lambda: VERSIONS)
+    app.config.update(SERVER_NAME="api.test.local", PREFERRED_URL_SCHEME="https")
+
+    def lancer(*options, active=True):
+        with app.app_context(), mail.record_messages() as messages:
+            activer_lettre(active)
+            resultat = app.test_cli_runner().invoke(args=["lettre", "envoyer", *options])
+        return resultat, messages
+    return lancer
+
+
+def test_commande(app, utilisateurs, nouveautes, commande):
+    cocher(app, utilisateurs, "lecteur")
+    resultat, messages = commande()
+    assert resultat.exit_code == 0 and messages == []
+    assert "lecteur@test.local" in resultat.output and "relancer avec --envoyer" in resultat.output
+    resultat, messages = commande("--envoyer", active=False)
+    assert resultat.exit_code == 0 and messages == [] and "désactivé" in resultat.output
+    resultat, messages = commande("--envoyer")
+    assert resultat.exit_code == 0, resultat.output
+    assert [m.subject for m in messages] == ["SAT-Biblio : les nouveautés de novembre 2026"]
+    assert "Les ponts de Tours" in messages[0].html and "gras code" in messages[0].html
+    assert "https://api.test.local/newsletter/unsubscribe/" in messages[0].html
+    assert commande("--envoyer")[1] == []
+
+
+def test_commande_sans_github(app, utilisateurs, nouveautes, commande, monkeypatch):
+    def panne():
+        raise requests.ConnectionError
+    cocher(app, utilisateurs, "lecteur")
+    with monkeypatch.context() as m:
+        m.setattr(notes_de_version, "telecharger_versions", panne)
+        resultat, messages = commande("--envoyer")
+    assert resultat.exit_code == 1 and messages == []
+    assert len(commande("--envoyer")[1]) == 1       # repris le lendemain

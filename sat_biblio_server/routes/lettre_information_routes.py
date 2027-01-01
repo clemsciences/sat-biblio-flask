@@ -2,7 +2,8 @@
 Lettre d'information mensuelle : destinataires, aperçu, envoi et désinscription.
 
 L'administrateur choisit les destinataires ; un gestionnaire relit la lettre et l'envoie. Rien ne part tant
-qu'un gestionnaire ou l'administrateur n'a pas activé l'envoi.
+qu'un gestionnaire ou l'administrateur n'a pas activé l'envoi. Une fois activé, la lettre part aussi d'elle-même
+au début du mois (commandes_lettre.py).
 """
 from flask import render_template, request
 
@@ -76,12 +77,10 @@ def apercu_lettre():
     lettre = _lettre_demandee()
     if lettre is None:
         return json_result(False, message="Choisissez un mois terminé."), 400
-    restants = [user for user in li.destinataires_restants(lettre.mois)
-                if not lettre.est_vide(li.est_contributeur(user))]
     return json_result(True, titre=lettre.titre,
                        html_lecteur=lettre.html(False, "#"), html_contributeur=lettre.html(True, "#"),
                        vide_lecteur=lettre.est_vide(False), vide_contributeur=lettre.est_vide(True),
-                       a_envoyer=len(restants),
+                       a_envoyer=len(li.destinataires_de(lettre)),
                        deja_envoyes=EnvoiLettreDB.query.filter_by(mois=lettre.mois).count()), 200
 
 
