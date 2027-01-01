@@ -17,6 +17,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   axios.get.mockResolvedValue({data: [{name: "v2.1", published_at: `${MOIS}-10T12:00:00Z`, body: "- **Neuf**"}]});
   api.retrieveNewsletterRecipients.mockReturnValue(reponse({destinataires: [{...lecteur}, {...parti}]}));
+  api.retrieveNewsletterActive.mockReturnValue(reponse({active: true}));
+  api.updateNewsletterActive.mockImplementation((active) => reponse({active}));
   api.updateNewsletterRecipient.mockImplementation((id, destinataire) =>
     reponse({destinataire: {...lecteur, id, destinataire}}));
   api.previewNewsletter.mockReturnValue(reponse({titre: "Nouveautés", html_lecteur: "<p>L</p>", vide_lecteur: false,
@@ -87,6 +89,27 @@ describe("LettreInformation", () => {
     expect(api.sendNewsletter).toHaveBeenCalledWith(
       {mois: MOIS, introduction: "", versions: "v2.1\n• Neuf"}, JETON);
     expect(wrapper.text()).toContain("Lettre envoyée à 3 destinataire(s).");
+  });
+
+  it("laisse un gestionnaire activer l'envoi, sans quoi la lettre ne peut pas partir", async () => {
+    api.retrieveNewsletterActive.mockReturnValue(reponse({active: false}));
+    const wrapper = await ouvrir(4);
+    await bouton(wrapper, "Voir l'aperçu").trigger("click");
+    await flushPromises();
+    expect(bouton(wrapper, "Envoyer la lettre").element.disabled).toBe(true);
+    await wrapper.find("#lettre-active").setValue(true);
+    await flushPromises();
+    expect(api.updateNewsletterActive).toHaveBeenCalledWith(true, JETON);
+    expect(bouton(wrapper, "Envoyer la lettre").element.disabled).toBe(false);
+  });
+
+  it("revient à l'état précédent si le serveur refuse l'activation", async () => {
+    api.updateNewsletterActive.mockImplementation(() => echec(403, "Accès interdit."));
+    const wrapper = await ouvrir(4);
+    await wrapper.find("#lettre-active").setValue(false);
+    await flushPromises();
+    expect(wrapper.find("#lettre-active").element.checked).toBe(true);
+    expect(wrapper.text()).toContain("Accès interdit.");
   });
 
   it("redemande l'aperçu après une modification", async () => {

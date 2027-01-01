@@ -1,10 +1,10 @@
-"""Lettre d'information : destinataires et envois
+"""Lettre d'information : destinataires, envois et activation
 
 Revision ID: e7c1a5d3f928
 Revises: d5b8e2f4a671
 Create Date: 2027-01-01
 
-Personne n'est destinataire au départ. Colonnes ajoutées sans reconstruire la table User.
+Personne n'est destinataire au départ, et l'envoi est désactivé. Colonnes ajoutées sans reconstruire la table User.
 """
 from alembic import op
 import sqlalchemy as sa
@@ -28,9 +28,16 @@ def upgrade():
         sa.ForeignKeyConstraint(['id_user'], ['User.id'], ),
         sa.PrimaryKeyConstraint('mois', 'id_user')
     )
+    op.create_table(
+        'ReglagesLettre',
+        sa.Column('id', sa.Integer(), nullable=False),
+        sa.Column('active', sa.Boolean(), nullable=False, server_default=sa.false()),
+        sa.PrimaryKeyConstraint('id')
+    )
 
 
 def downgrade():
+    op.drop_table('ReglagesLettre')
     op.drop_table('EnvoiLettre')
     op.drop_column('User', 'date_desinscription_lettre')
     op.drop_column('User', 'lettre_information')

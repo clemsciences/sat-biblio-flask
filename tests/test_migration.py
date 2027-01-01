@@ -91,7 +91,8 @@ def test_lettre_information(tmp_path):
     app = create_app(ConfigMigration)
     with app.app_context():
         db.create_all()
-        for requete in ('DROP TABLE "EnvoiLettre"', 'ALTER TABLE "User" DROP COLUMN lettre_information',
+        for requete in ('DROP TABLE "EnvoiLettre"', 'DROP TABLE "ReglagesLettre"',
+                        'ALTER TABLE "User" DROP COLUMN lettre_information',
                         'ALTER TABLE "User" DROP COLUMN date_desinscription_lettre',
                         "INSERT INTO \"User\" (date_inscription, email, mdp_hash) "
                         "VALUES ('2026-01-01 00:00:00', 'a@test.local', 'x')"):
@@ -101,6 +102,6 @@ def test_lettre_information(tmp_path):
         upgrade(directory=MIGRATIONS, revision="e7c1a5d3f928")
         assert differences() == []
         downgrade(directory=MIGRATIONS, revision="d5b8e2f4a671")
-        assert len(differences()) == 3
+        assert len(differences()) == 4
         upgrade(directory=MIGRATIONS, revision="e7c1a5d3f928")
         assert db.session.execute(db.text('SELECT lettre_information FROM "User"')).scalar() == 0

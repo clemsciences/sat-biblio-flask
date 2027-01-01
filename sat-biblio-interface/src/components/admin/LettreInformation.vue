@@ -7,6 +7,12 @@ L'administrateur choisit qui la reçoit." id="id-lettre-information">
 
     <BAlert v-if="message" :variant="messageVariant" :model-value="true" class="mb-3">{{ message }}</BAlert>
 
+    <BFormCheckbox switch id="lettre-active" class="mb-3" :model-value="active === true"
+                   :disabled="active === null || activation" @update:model-value="activer">
+      Envoi de la lettre d'information
+      <b v-if="active !== null">{{ active ? "activé" : "désactivé" }}</b>
+    </BFormCheckbox>
+
     <BCard title="Destinataires" class="mb-3">
       <p class="small text-muted mb-2">
         {{ nombreCoches }} personne(s) cochée(s).
@@ -59,7 +65,10 @@ L'administrateur choisit qui la reçoit." id="id-lettre-information">
         {{ apercu.a_envoyer }} lettre(s) à envoyer<template v-if="apercu.deja_envoyes">,
         {{ apercu.deja_envoyes }} déjà envoyée(s) pour ce mois</template>.
       </p>
-      <BButton variant="success" :disabled="occupe || apercu.a_envoyer === 0" @click="confirmation = true">
+      <p v-if="!active" class="small text-danger mb-2">
+        Activez l'envoi, en haut de la page, pour pouvoir envoyer la lettre.
+      </p>
+      <BButton variant="success" :disabled="occupe || !active || apercu.a_envoyer === 0" @click="confirmation = true">
         Envoyer la lettre
       </BButton>
     </BCard>
@@ -75,7 +84,8 @@ L'administrateur choisit qui la reçoit." id="id-lettre-information">
 import axios from "axios";
 import AppTitle from "@/components/visuel/AppTitle.vue";
 import {
-  previewNewsletter, retrieveNewsletterRecipients, sendNewsletter, updateNewsletterRecipient
+  previewNewsletter, retrieveNewsletterActive, retrieveNewsletterRecipients, sendNewsletter, updateNewsletterActive,
+  updateNewsletterRecipient
 } from "@/services/api";
 import {moisPrecedent, notesDuMois} from "@/services/lettreInformation";
 
@@ -84,6 +94,8 @@ export default {
   components: {AppTitle},
   data() {
     return {
+      active: null, // inconnu tant que le serveur n'a pas répondu
+      activation: false,
       destinataires: [],
       filtre: "",
       enregistrement: null,
@@ -127,6 +139,7 @@ export default {
     },
   },
   mounted() {
+    this.chargerActivation();
     this.chargerDestinataires();
     this.chargerNotes();
   },
@@ -140,6 +153,26 @@ export default {
     },
     erreur(err) {
       this.signaler(err.response?.data?.message || "Le serveur ne répond pas.", "danger");
+    },
+    async chargerActivation() {
+      try {
+        this.active = (await retrieveNewsletterActive(this.token)).data.active;
+      } catch (err) {
+        this.erreur(err);
+      }
+    },
+    async activer(active) {
+      const avant = this.active;
+      this.active = active;
+      this.activation = true;
+      try {
+        this.active = (await updateNewsletterActive(active, this.token)).data.active;
+      } catch (err) {
+        this.active = avant;
+        this.erreur(err);
+      } finally {
+        this.activation = false;
+      }
     },
     async chargerDestinataires() {
       try {

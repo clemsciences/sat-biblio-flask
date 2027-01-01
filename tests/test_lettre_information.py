@@ -7,6 +7,7 @@ from flask_jwt_extended import create_access_token
 
 from sat_biblio_server import mail
 from sat_biblio_server.database import (db, DemandeBibliographiqueDB, EventEnum, LogEventDB, ThematiqueDB, UserDB)
+from sat_biblio_server.database.lettre_information import activer_lettre
 from sat_biblio_server.managers import lettre_information as li
 from sat_biblio_server.utils import UserRight
 
@@ -46,8 +47,9 @@ def cocher(app, utilisateurs, *noms):
         db.session.commit()
 
 
-def envoyer(app, client, en_tetes, **data):
+def envoyer(app, client, en_tetes, active=True, **data):
     with app.app_context(), mail.record_messages() as messages:
+        activer_lettre(active)
         reponse = client.post("/newsletter/send/", json={"mois": MOIS, **data}, headers=en_tetes)
     return reponse, messages
 
@@ -106,6 +108,29 @@ def test_une_seule_lettre_par_mois(app, client, utilisateurs, nouveautes):
     assert len(envoyer(app, client, utilisateurs["gestionnaire"])[1]) == 1
     assert len(envoyer(app, client, utilisateurs["gestionnaire"])[1]) == 0
     cocher(app, utilisateurs, "editeur")         # coché après coup : lui seul la reçoit
+    assert len(envoyer(app, client, utilisateurs["gestionnaire"])[1]) == 1
+
+
+def test_activation(client, utilisateurs, admin):
+    url = "/newsletter/active/"
+    assert client.get(url).status_code == 401
+    assert client.put(url, json={"active": True}).status_code == 401
+    for nom in ("lecteur", "contributeur", "editeur"):
+        assert client.get(url, headers=utilisateurs[nom]).status_code == 403
+        assert client.put(url, json={"active": True}, headers=utilisateurs[nom]).status_code == 403
+    assert client.get(url, headers=admin).get_json()["active"] is False      # désactivé au départ
+    for en_tetes in (utilisateurs["gestionnaire"], admin):
+        for active in (True, False):
+            assert client.put(url, json={"active": active}, headers=en_tetes).status_code == 200
+            assert client.get(url, headers=en_tetes).get_json()["active"] is active
+    for data in ({}, {"active": "non"}, {"active": 1}, [True]):
+        assert client.put(url, json=data, headers=admin).status_code == 400
+
+
+def test_rien_ne_part_si_l_envoi_est_desactive(app, client, utilisateurs, nouveautes):
+    cocher(app, utilisateurs, "lecteur")
+    reponse, messages = envoyer(app, client, utilisateurs["gestionnaire"], active=False)
+    assert reponse.status_code == 409 and messages == []
     assert len(envoyer(app, client, utilisateurs["gestionnaire"])[1]) == 1
 
 

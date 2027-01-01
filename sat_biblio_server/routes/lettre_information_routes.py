@@ -1,16 +1,31 @@
 """
 Lettre d'information mensuelle : destinataires, aperçu, envoi et désinscription.
 
-L'administrateur choisit les destinataires ; un gestionnaire relit la lettre et l'envoie.
+L'administrateur choisit les destinataires ; un gestionnaire relit la lettre et l'envoie. Rien ne part tant
+qu'un gestionnaire ou l'administrateur n'a pas activé l'envoi.
 """
 from flask import render_template, request
 
 from sat_biblio_server import sat_biblio
 from sat_biblio_server.database import db, EnvoiLettreDB, UserDB
 from sat_biblio_server.database.books_2023 import aujourd_hui
+from sat_biblio_server.database.lettre_information import activer_lettre, lettre_active
 from sat_biblio_server.managers import lettre_information as li
 from sat_biblio_server.routes import validation_connexion_et_retour_defaut, validation_droit_et_retour_defaut
 from sat_biblio_server.utils import UserRight, json_result
+
+
+@sat_biblio.route("/newsletter/active/", methods=["GET", "PUT"])
+@validation_connexion_et_retour_defaut("email", ["GET", "PUT"])
+@validation_droit_et_retour_defaut(UserRight.gestionnaire, ["GET", "PUT"])
+def activation_lettre():
+    if request.method == "PUT":
+        data = request.get_json(silent=True)
+        active = data.get("active") if isinstance(data, dict) else None
+        if not isinstance(active, bool):
+            return json_result(False, message="Choix incorrect."), 400
+        activer_lettre(active)
+    return json_result(True, active=lettre_active()), 200
 
 
 def _destinataire(user: UserDB) -> dict:
@@ -77,6 +92,8 @@ def envoyer_lettre_information():
     lettre = _lettre_demandee()
     if lettre is None:
         return json_result(False, message="Choisissez un mois terminé."), 400
+    if not lettre_active():
+        return json_result(False, message="L'envoi de la lettre est désactivé : rien n'est parti."), 409
     envoyes, echecs = li.envoyer(lettre)
     message = f"Lettre envoyée à {envoyes} destinataire(s)."
     if echecs:
