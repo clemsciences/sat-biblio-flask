@@ -104,13 +104,24 @@ def send_new_borrowing_email(user_email_address: Union[UserDB], reference: Refer
     return send_email(msg, user_email_address.email)
 
 
-def send_late_borrowing(user: Union[UserDB], reference: ReferenceBibliographiqueLivre2023DB, borrowing: EmpruntLivre2023DB):
-    msg = Message(lazy_gettext(""), sender=SENDER,
-                  html=render_template("mails/borrowing_late.html"))
+def _envoyer_rappel(sujet: str, gabarit: str, user: UserDB, reference: ReferenceBibliographiqueLivre2023DB,
+                    borrowing: EmpruntLivre2023DB) -> bool:
+    titre = " ".join((reference.titre or "").split())  # un objet d'e-mail tient sur une ligne
+    msg = Message(f"{sujet} : \"{titre}\"", sender=SENDER,
+                  html=render_template(gabarit,
+                                       first_name=user.first_name,
+                                       family_name=user.family_name,
+                                       title=titre,
+                                       borrowing_date=borrowing.date_emprunt.strftime("%d/%m/%Y"),
+                                       end_borrowing_date=borrowing.date_retour_prevu.strftime("%d/%m/%Y")))
+    msg.add_recipient((user.first_name + " " + user.family_name, user.email))
     return send_email(msg, user.email)
 
 
-def send_borrowing_soon_finished(user: Union[UserDB], reference: ReferenceBibliographiqueLivre2023DB, borrowing: EmpruntLivre2023DB):
-    msg = Message(lazy_gettext(""), sender=SENDER,
-                  html=render_template("mails/borrowing_soon_finished.html.html"))
-    return send_email(msg, user.email)
+def send_late_borrowing(user: UserDB, reference: ReferenceBibliographiqueLivre2023DB, borrowing: EmpruntLivre2023DB):
+    return _envoyer_rappel("Livre à rendre à la BHT", "mails/borrowing_late.html", user, reference, borrowing)
+
+
+def send_borrowing_soon_finished(user: UserDB, reference: ReferenceBibliographiqueLivre2023DB, borrowing: EmpruntLivre2023DB):
+    return _envoyer_rappel("Retour prochain d'un livre à la BHT", "mails/borrowing_soon_finished.html",
+                           user, reference, borrowing)

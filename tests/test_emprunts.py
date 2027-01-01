@@ -4,6 +4,7 @@ retour d'un ouvrage et nouvel emprunt du même ouvrage.
 """
 import datetime
 
+from sat_biblio_server import mail
 from sat_biblio_server.database import books_2023, db, EmpruntLivre2023DB
 from sat_biblio_server.database.books_2023 import aujourd_hui
 from sat_biblio_server.routes.borrowing_routes import date_du_formulaire
@@ -141,7 +142,7 @@ def test_seul_un_gestionnaire_modifie_ou_supprime_un_emprunt(app, client, utilis
         assert db.session.get(EmpruntLivre2023DB, id_emprunt) is None
 
 
-# Retards et retours annulés
+# Retards, retours annulés et rappels
 
 def ajouter_emprunt(utilisateurs, id_enregistrement, jours, rendu=False):
     """Emprunt dont l'échéance est dans `jours` jours (négatif : passée). À appeler dans app_context."""
@@ -196,3 +197,52 @@ def test_annuler_un_retour_refuse_si_l_ouvrage_est_reparti(app, client, utilisat
         emprunt = db.session.get(EmpruntLivre2023DB, ancien)
         assert (emprunt.rendu, emprunt.commentaire) == (True, "")
         assert emprunt.date_retour_reel == aujourd_hui()
+
+
+def relancer(app, *options):
+    with app.app_context(), mail.record_messages() as messages:
+        resultat = app.test_cli_runner().invoke(args=["emprunts", "relancer", *options])
+    return resultat, messages
+
+
+def test_relancer_sans_envoyer_ne_fait_que_lister(app, utilisateurs, ouvrages):
+    with app.app_context():
+        ajouter_emprunt(utilisateurs, ouvrages[0], -5)
+    resultat, messages = relancer(app)
+    assert resultat.exit_code == 0, resultat.output
+    assert "lecteur@test.local" in resultat.output and "Rien n'a été envoyé" in resultat.output
+    assert messages == []
+
+
+def test_relancer(app, utilisateurs, ouvrages):
+    with app.app_context():
+        ajouter_emprunt(utilisateurs, ouvrages[0], -5)
+        ajouter_emprunt(utilisateurs, ouvrages[1], 7)
+        ajouter_emprunt(utilisateurs, ouvrages[2], 8)
+        ajouter_emprunt(utilisateurs, ouvrages[2], -5, rendu=True)
+    resultat, messages = relancer(app, "--envoyer")
+    assert resultat.exit_code == 0, resultat.output
+    assert [m.subject for m in messages] == ['Livre à rendre à la BHT : "Les ponts de Tours"',
+                                             'Retour prochain d\'un livre à la BHT : "Le pont Wilson : histoire / 1765-1978"']
+    for message, jours in zip(messages, (-5, 7)):
+        assert message.recipients == [("Lecteur Test", "lecteur@test.local")]
+        assert f"{aujourd_hui() + datetime.timedelta(days=jours):%d/%m/%Y}" in message.html
+        assert "Bonjour Lecteur Test," in message.html
+
+
+def test_relancer_continue_apres_un_echec(app, utilisateurs, ouvrages, monkeypatch):
+    with app.app_context():
+        ajouter_emprunt(utilisateurs, ouvrages[0], -5)
+        ajouter_emprunt(utilisateurs, ouvrages[1], -4)
+    envois = []
+
+    def envoyer(message):
+        envois.append(message)
+        if len(envois) == 1:
+            raise ConnectionRefusedError
+
+    monkeypatch.setattr(mail, "send", envoyer)
+    resultat, _ = relancer(app, "--envoyer")
+    assert len(envois) == 2
+    assert resultat.exit_code == 1
+    assert "1 rappel(s) envoyé(s), 1 échec(s)" in resultat.output
