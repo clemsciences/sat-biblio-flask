@@ -4,7 +4,10 @@ retour d'un ouvrage et nouvel emprunt du même ouvrage.
 """
 import datetime
 
+import pytest
+
 from sat_biblio_server import mail
+from sat_biblio_server.commandes_emprunts import rappel_a_envoyer
 from sat_biblio_server.database import books_2023, db, EmpruntLivre2023DB
 from sat_biblio_server.database.books_2023 import aujourd_hui
 from sat_biblio_server.routes.borrowing_routes import date_du_formulaire
@@ -253,3 +256,46 @@ def test_relancer_continue_apres_un_echec(app, utilisateurs, ouvrages, monkeypat
     assert len(envois) == 2
     assert resultat.exit_code == 1
     assert "1 rappel(s) envoyé(s), 1 échec(s)" in resultat.output
+
+
+@pytest.mark.parametrize("jours_restants, dernier_rappel, attendu", [
+    (8, None, None),          # trop tôt
+    (7, None, "bientôt"),
+    (0, None, "bientôt"),     # le jour même n'est pas encore un retard
+    (3, 4, None),             # déjà prévenu pour cette échéance
+    (3, 30, "bientôt"),       # prévenu avant une prolongation
+    (-1, None, "retard"),
+    (-1, 5, "retard"),        # prévenu avant l'échéance, pas encore du retard
+    (-4, 3, None),            # relancé il y a trois jours
+    (-9, 7, "retard"),
+    (-60, None, "retard"),
+])
+def test_rappel_a_envoyer(jours_restants, dernier_rappel, attendu):
+    """`dernier_rappel` : nombre de jours depuis le dernier rappel."""
+    jour = datetime.date(2027, 3, 1)
+    emprunt = EmpruntLivre2023DB(
+        date_retour_prevu=jour + datetime.timedelta(days=jours_restants),
+        date_dernier_rappel=None if dernier_rappel is None else jour - datetime.timedelta(days=dernier_rappel))
+    assert rappel_a_envoyer(emprunt, jour, avance=7, intervalle=7) == attendu
+
+
+def test_relancer_deux_fois_n_envoie_qu_un_rappel(app, utilisateurs, ouvrages):
+    with app.app_context():
+        id_emprunt = ajouter_emprunt(utilisateurs, ouvrages[0], -5)
+    assert len(relancer(app)[1]) == 0
+    assert len(relancer(app, "--envoyer")[1]) == 1
+    with app.app_context():
+        assert db.session.get(EmpruntLivre2023DB, id_emprunt).date_dernier_rappel == aujourd_hui()
+    resultat, messages = relancer(app, "--envoyer")
+    assert messages == [] and resultat.exit_code == 0
+
+
+def test_un_rappel_non_parti_est_retente(app, utilisateurs, ouvrages, monkeypatch):
+    with app.app_context():
+        id_emprunt = ajouter_emprunt(utilisateurs, ouvrages[0], -5)
+    with monkeypatch.context() as m:
+        m.setattr("sat_biblio_server.managers.mail_manager.send_email", lambda *a: False)
+        assert relancer(app, "--envoyer")[0].exit_code == 1
+    with app.app_context():
+        assert db.session.get(EmpruntLivre2023DB, id_emprunt).date_dernier_rappel is None
+    assert len(relancer(app, "--envoyer")[1]) == 1

@@ -1,0 +1,72 @@
+# Installe le cron quotidien qui envoie les rappels d'emprunt (`flask emprunts relancer --envoyer`).
+#
+#   cd playbooks
+#   ansible-playbook -i inventory.ini loan-reminders-cron.yaml -k -K
+#   ansible-playbook -i inventory.ini loan-reminders-cron.yaml -k -K -e etat=absent    # le retire
+#
+# À lancer après le déploiement du code et de la migration d5b8e2f4a671. Avant d'installer le cron, le
+# playbook affiche les rappels qui partiraient et demande confirmation ; lui-même n'envoie rien.
+# Résultats sur le serveur : journalctl -t sat-biblio-rappels
+- name: Cron des rappels d'emprunt
+  hosts: societearcheotouraine
+  remote_user: debian
+  gather_facts: false
+  vars:
+    etat: present
+    # Dossier du dépôt servi par mod_wsgi (celui que wsgi.py ajoute à sys.path), et son venv.
+    dossier_application: /home/debian/sat-biblio-flask-vue3
+    venv: "{{ dossier_application }}/venv_sat"
+    # Propriétaire de la base de production : la commande y écrit la date des rappels.
+    utilisateur: www-data
+    heure: "8"
+    minute: "0"
+    commande: "{{ venv }}/bin/flask --app app_server emprunts relancer"
+  tasks:
+    - name: Vérifier et confirmer avant l'installation
+      when: etat == 'present'
+      block:
+        - name: Vérifier que le dossier de l'application et son venv existent
+          ansible.builtin.command:
+            argv: [test, -f, "{{ item }}"]
+          loop:
+            - "{{ dossier_application }}/app_server.py"
+            - "{{ venv }}/bin/flask"
+          changed_when: false
+          check_mode: false
+
+        - name: Lister les rappels qui partiraient, sans rien envoyer
+          become: true
+          become_user: "{{ utilisateur }}"
+          ansible.builtin.shell:
+            cmd: "{{ commande }}"
+            chdir: "{{ dossier_application }}"
+          register: apercu
+          changed_when: false
+          # Un emprunt incomplet fait sortir la commande avec 1 : il est affiché, sans bloquer l'installation.
+          failed_when: "'relancer avec --envoyer' not in apercu.stdout"
+          check_mode: false
+
+        - name: Afficher les rappels qui partiraient
+          ansible.builtin.debug:
+            msg: "{{ apercu.stdout_lines + apercu.stderr_lines }}"
+
+        - name: Demander confirmation
+          ansible.builtin.pause:
+            prompt: "Ces rappels partiront au prochain passage du cron. Taper « oui » pour l'installer"
+          register: reponse
+
+        - name: S'arrêter sans confirmation
+          ansible.builtin.assert:
+            that: reponse.user_input | default('') | trim | lower == 'oui'
+            fail_msg: Cron non installé.
+            quiet: true
+
+    - name: Installer ou retirer le cron
+      become: true
+      ansible.builtin.cron:
+        name: sat-biblio rappels d'emprunt
+        user: "{{ utilisateur }}"
+        hour: "{{ heure }}"
+        minute: "{{ minute }}"
+        job: "cd {{ dossier_application }} && {{ commande }} --envoyer 2>&1 | logger -t sat-biblio-rappels"
+        state: "{{ etat }}"
