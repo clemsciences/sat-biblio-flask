@@ -71,6 +71,24 @@ export function resendConfirmationEmail(id, token) {
 
 // endregion
 
+// region lettre d'information
+export function retrieveNewsletterRecipients(token) {
+  return api.get("/newsletter/recipients/", { headers: { Authorization: `Bearer ${token}` } });
+}
+
+export function updateNewsletterRecipient(id, destinataire, token) {
+  return api.put(`/newsletter/recipients/${id}/`, {destinataire}, { headers: { Authorization: `Bearer ${token}` } });
+}
+
+export function previewNewsletter(lettre, token) {
+  return api.post("/newsletter/preview/", lettre, { headers: { Authorization: `Bearer ${token}` } });
+}
+
+export function sendNewsletter(lettre, token) {
+  return api.post("/newsletter/send/", lettre, { headers: { Authorization: `Bearer ${token}` } });
+}
+// endregion
+
 // region auteurs
 export function createAuthor(author, token) {
   return api.post("/authors/", author, { headers: { Authorization: `Bearer ${token}` } });

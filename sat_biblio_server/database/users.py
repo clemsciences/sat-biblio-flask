@@ -39,6 +39,9 @@ class UserDB(db.Model):
     confirmed_on = db.Column(db.DateTime, nullable=True, default=None)
     is_admin = db.Column(db.Boolean, nullable=True, default=False)
     link_to_validate = db.Column(db.String(512), nullable=True, default="")
+    # Lettre d'information : choix de l'administrateur, et jour où l'utilisateur s'est désinscrit lui-même.
+    lettre_information = db.Column(db.Boolean, nullable=False, default=False, server_default=db.false())
+    date_desinscription_lettre = db.Column(db.Date, nullable=True)
 
     def get_id(self):
         return self.id

@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="robots" content="noindex">
+    <title>Lettre d'information de SAT-Biblio</title>
+</head>
+<body style="font-family: sans-serif; max-width: 40em; margin: 3em auto; padding: 0 1em;">
+<h1>Lettre d'information de SAT-Biblio</h1>
+{% if not valide %}
+<p>Ce lien n'est pas valable. Écrivez à la bibliothèque pour ne plus recevoir la lettre.</p>
+{% elif desinscrit %}
+<p>C'est fait : vous ne recevrez plus la lettre d'information.</p>
+{% else %}
+<p>Voulez-vous ne plus recevoir la lettre d'information ?</p>
+<form method="post"><button type="submit" style="font-size: 1em; padding: 0.5em 1em;">Ne plus la recevoir</button></form>
+{% endif %}
+</body>
+</html>

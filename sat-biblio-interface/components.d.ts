@@ -114,6 +114,7 @@ declare module 'vue' {
     InfoButton: typeof import('./src/components/visuel/InfoButton.vue')['default']
     Invite: typeof import('./src/components/utilisateur/Invite.vue')['default']
     JsonLdHeader: typeof import('./src/components/web_semantics/JsonLdHeader.vue')['default']
+    LettreInformation: typeof import('./src/components/admin/LettreInformation.vue')['default']
     LiensOuvrage: typeof import('./src/components/thematiques/LiensOuvrage.vue')['default']
     LinkView: typeof import('./src/components/LinkView.vue')['default']
     LireAuteur: typeof import('./src/components/auteur/LireAuteur.vue')['default']

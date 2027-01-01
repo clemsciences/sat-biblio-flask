@@ -74,3 +74,33 @@ def test_date_dernier_rappel(tmp_path):
         assert tuple(ligne) == ("gardé", None)
         schema = db.session.execute(db.text("SELECT sql FROM sqlite_master WHERE name = 'EmpruntLivre2023'")).scalar()
         assert "AUTOINCREMENT" in schema
+
+
+def test_lettre_information(tmp_path):
+    """e7c1a5d3f928 : les comptes existants ne sont pas destinataires, et la migration s'annule."""
+    class ConfigMigration(Config):
+        SQLALCHEMY_DATABASE_URI = f"sqlite:///{tmp_path / 'lettre.sqlite3'}"
+        SQLALCHEMY_ECHO = False
+
+    def differences():
+        with db.engine.connect() as connexion:
+            return [d for d in compare_metadata(MigrationContext.configure(connexion), db.metadata)
+                    if "lettre" in repr(d).lower()]
+
+    assert str(tmp_path) in ConfigMigration.SQLALCHEMY_DATABASE_URI
+    app = create_app(ConfigMigration)
+    with app.app_context():
+        db.create_all()
+        for requete in ('DROP TABLE "EnvoiLettre"', 'ALTER TABLE "User" DROP COLUMN lettre_information',
+                        'ALTER TABLE "User" DROP COLUMN date_desinscription_lettre',
+                        "INSERT INTO \"User\" (date_inscription, email, mdp_hash) "
+                        "VALUES ('2026-01-01 00:00:00', 'a@test.local', 'x')"):
+            db.session.execute(db.text(requete))
+        db.session.commit()
+        stamp(directory=MIGRATIONS, revision="d5b8e2f4a671")
+        upgrade(directory=MIGRATIONS, revision="e7c1a5d3f928")
+        assert differences() == []
+        downgrade(directory=MIGRATIONS, revision="d5b8e2f4a671")
+        assert len(differences()) == 3
+        upgrade(directory=MIGRATIONS, revision="e7c1a5d3f928")
+        assert db.session.execute(db.text('SELECT lettre_information FROM "User"')).scalar() == 0
