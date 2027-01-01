@@ -112,6 +112,7 @@ export default {
       ).catch(
           (reason => {
             console.error("borrowing update failed "+reason);
+            this.message = reason?.response?.data?.message || "Echec de la mise à jour de l'emprunt.";
           })
       );
     },
@@ -120,7 +121,7 @@ export default {
           (response) => {
             console.log(response);
             if(response.status === 204) {
-              this.$router.replace("/emprunts");
+              this.$router.replace("/emprunt/liste");
             } else {
               this.message = "Impossible de supprimer l'emprunt.";
             }

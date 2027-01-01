@@ -139,3 +139,60 @@ def test_seul_un_gestionnaire_modifie_ou_supprime_un_emprunt(app, client, utilis
     assert client.delete(url, headers=utilisateurs["gestionnaire"]).status_code == 204
     with app.app_context():
         assert db.session.get(EmpruntLivre2023DB, id_emprunt) is None
+
+
+# Retards et retours annulés
+
+def ajouter_emprunt(utilisateurs, id_enregistrement, jours, rendu=False):
+    """Emprunt dont l'échéance est dans `jours` jours (négatif : passée). À appeler dans app_context."""
+    jour = aujourd_hui()
+    emprunt = EmpruntLivre2023DB(id_emprunteur=utilisateurs.ids["lecteur"], id_enregistrement=id_enregistrement,
+                                 id_gestionnaire=utilisateurs.ids["gestionnaire"], commentaire="", emprunte=True,
+                                 date_emprunt=jour - datetime.timedelta(days=60),
+                                 date_retour_prevu=jour + datetime.timedelta(days=jours),
+                                 date_retour_reel=jour if rendu else None, rendu=rendu)
+    db.session.add(emprunt)
+    db.session.commit()
+    return emprunt.id
+
+
+def test_le_filtre_en_retard_ignore_les_emprunts_rendus(app, client, utilisateurs, ouvrages):
+    with app.app_context():
+        en_retard = ajouter_emprunt(utilisateurs, ouvrages[0], -5)
+        rendu = ajouter_emprunt(utilisateurs, ouvrages[1], -5, rendu=True)
+        a_venir = ajouter_emprunt(utilisateurs, ouvrages[2], 20)
+    for filtre, attendus in (("late", {en_retard}), ("on_time", {rendu, a_venir}), ("all", {en_retard, rendu, a_venir})):
+        reponse = client.get(f"/borrowings/?{filtre}=true", headers=utilisateurs["gestionnaire"]).get_json()
+        assert {e["id"] for e in reponse["borrowings"]} == attendus, filtre
+        assert reponse["filtered_total"] == len(attendus), filtre
+        compte = client.get(f"/borrowings/count/?{filtre}=true", headers=utilisateurs["gestionnaire"]).get_json()
+        assert compte["filtered_total"] == len(attendus), filtre
+
+
+def annuler_le_retour(client, utilisateurs, id_emprunt):
+    return client.put(f"/borrowings/{id_emprunt}/", headers=utilisateurs["gestionnaire"],
+                      json={"borrowing": {"date_retour_prevu": str(ECHEANCE), "date_retour_reel": "",
+                                          "commentaire": "annulé"}})
+
+
+def test_annuler_un_retour(app, client, utilisateurs, ouvrages):
+    with app.app_context():
+        id_emprunt = ajouter_emprunt(utilisateurs, ouvrages[0], -5, rendu=True)
+    assert annuler_le_retour(client, utilisateurs, id_emprunt).status_code == 200
+    with app.app_context():
+        assert db.session.get(EmpruntLivre2023DB, id_emprunt).rendu is False
+    # Modifier un emprunt resté en cours n'est pas une annulation.
+    assert annuler_le_retour(client, utilisateurs, id_emprunt).status_code == 200
+
+
+def test_annuler_un_retour_refuse_si_l_ouvrage_est_reparti(app, client, utilisateurs, ouvrages):
+    with app.app_context():
+        ancien = ajouter_emprunt(utilisateurs, ouvrages[0], -5, rendu=True)
+        ajouter_emprunt(utilisateurs, ouvrages[0], 20)
+    reponse = annuler_le_retour(client, utilisateurs, ancien)
+    assert reponse.status_code == 409
+    assert "emprunté à nouveau" in reponse.get_json()["message"]
+    with app.app_context():
+        emprunt = db.session.get(EmpruntLivre2023DB, ancien)
+        assert (emprunt.rendu, emprunt.commentaire) == (True, "")
+        assert emprunt.date_retour_reel == aujourd_hui()
