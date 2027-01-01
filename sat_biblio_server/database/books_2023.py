@@ -3,6 +3,7 @@
 """
 import abc
 import datetime
+from zoneinfo import ZoneInfo
 
 from sat_biblio_server.database.db_manager import db
 from sat_biblio_server.database.users import UserDB
@@ -265,6 +266,14 @@ class Enregistrement2023DB(db.Model):
              "Aide à la recherche"])
 
 
+FUSEAU_HORAIRE = ZoneInfo("Europe/Paris")
+
+
+def aujourd_hui() -> datetime.date:
+    """Le jour qu'il est à Tours, quel que soit le fuseau horaire du serveur."""
+    return datetime.datetime.now(FUSEAU_HORAIRE).date()
+
+
 class EmpruntLivre2023DB(db.Model):
     """
     L'emprunt d'un livre est fait par un emprunteur.
@@ -285,7 +294,8 @@ class EmpruntLivre2023DB(db.Model):
 
     commentaire = db.Column(db.String())
     emprunte = db.Column(db.Boolean, default=True)
-    date_emprunt = db.Column(db.Date, default=datetime.datetime.now())
+    # La fonction, pas son résultat : sinon la date est figée au démarrage du serveur.
+    date_emprunt = db.Column(db.Date, default=aujourd_hui)
     date_retour_prevu = db.Column(db.Date)
     date_retour_reel = db.Column(db.Date)
     rendu = db.Column(db.Boolean)

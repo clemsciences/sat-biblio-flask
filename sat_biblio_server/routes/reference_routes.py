@@ -254,8 +254,11 @@ def get_current_borrowing_state_of_book_reference(id_):
     return json_result(True, is_being_borrowed=is_being_borrowed)
 
 
+# L'historique nomme les emprunteurs : réservé aux gestionnaires. L'état courant
+# (ci-dessus) ne dit que si l'ouvrage est sorti et reste public.
 @sat_biblio.route("/book-references/<int:id_>/borrowings/", methods=["GET"])
-# @validation_connexion_et_retour_defaut("email", ["GET"])
+@validation_connexion_et_retour_defaut("email", ["GET"])
+@validation_droit_et_retour_defaut(UserRight.gestionnaire, ["GET"])
 def get_all_borrowing_state_of_book_reference(id_):
     borrowings = EmpruntLivre.get_all_book_borrowings(id_)
     return json_result(True, borrowings=borrowings)

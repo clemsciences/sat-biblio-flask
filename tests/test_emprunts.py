@@ -1,0 +1,141 @@
+"""
+Emprunts : création depuis le formulaire (le calendrier envoie une date et heure ISO),
+retour d'un ouvrage et nouvel emprunt du même ouvrage.
+"""
+import datetime
+
+from sat_biblio_server.database import books_2023, db, EmpruntLivre2023DB
+from sat_biblio_server.database.books_2023 import aujourd_hui
+from sat_biblio_server.routes.borrowing_routes import date_du_formulaire
+
+# Relative à aujourd'hui : une date fixe finirait par tomber avant la date d'emprunt.
+ECHEANCE = aujourd_hui() + datetime.timedelta(days=30)
+
+
+def test_date_du_formulaire():
+    assert date_du_formulaire("2027-01-15") == datetime.date(2027, 1, 15)
+    # 23 h 30 à Tours le 15 janvier = 22 h 30 UTC ; 0 h 30 le 16 janvier = 23 h 30 UTC le 15.
+    assert date_du_formulaire("2027-01-15T22:30:00.000Z") == datetime.date(2027, 1, 15)
+    assert date_du_formulaire("2027-01-15T23:30:00.000Z") == datetime.date(2027, 1, 16)
+    assert date_du_formulaire("2027-07-15T22:30:00.000Z") == datetime.date(2027, 7, 16)
+    assert date_du_formulaire("") is None
+    assert date_du_formulaire(None) is None
+
+
+def test_aujourd_hui_est_le_jour_de_tours(monkeypatch):
+    """0 h 30 à Tours le 1er janvier : un serveur à l'heure UTC est encore au 31 décembre."""
+    class Horloge(datetime.datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return datetime.datetime(2026, 12, 31, 23, 30, tzinfo=datetime.timezone.utc).astimezone(tz)
+
+    monkeypatch.setattr(books_2023.datetime, "datetime", Horloge)
+    assert aujourd_hui() == datetime.date(2027, 1, 1)
+
+
+def emprunter(client, utilisateurs, id_enregistrement, date=f"{ECHEANCE}T12:00:00.000Z"):
+    return client.post("/borrowings/", headers=utilisateurs["gestionnaire"],
+                       json={"borrower": utilisateurs.ids["lecteur"], "record": id_enregistrement,
+                             "comment": "", "dateComebackExpected": date})
+
+
+def test_creer_un_emprunt_depuis_le_formulaire(app, client, utilisateurs, ouvrages):
+    reponse = emprunter(client, utilisateurs, ouvrages[1])
+    assert reponse.status_code == 201, reponse.get_json()
+    with app.app_context():
+        emprunt = db.session.get(EmpruntLivre2023DB, reponse.get_json()["id"])
+        assert emprunt.date_retour_prevu == ECHEANCE
+        assert emprunt.date_emprunt == aujourd_hui()
+        assert emprunt.id_gestionnaire == utilisateurs.ids["gestionnaire"]
+        assert emprunt.id_emprunteur == utilisateurs.ids["lecteur"]
+
+
+def test_date_de_retour_illisible(client, utilisateurs, ouvrages):
+    reponse = emprunter(client, utilisateurs, ouvrages[0], date="bientôt")
+    assert reponse.status_code == 400
+
+
+def test_un_ouvrage_emprunte_puis_rendu_peut_etre_emprunte_a_nouveau(app, client, utilisateurs, ouvrages):
+    id_emprunt = emprunter(client, utilisateurs, ouvrages[0]).get_json()["id"]
+    deja = emprunter(client, utilisateurs, ouvrages[0]).get_json()
+    assert not deja["success"]
+
+    maintenant = datetime.datetime.now(datetime.timezone.utc).isoformat().replace("+00:00", "Z")
+    reponse = client.put(f"/borrowings/{id_emprunt}/", headers=utilisateurs["gestionnaire"],
+                         json={"borrowing": {"date_retour_prevu": str(ECHEANCE), "date_retour_reel": maintenant,
+                                             "commentaire": ""}})
+    assert reponse.status_code == 200, reponse.get_json()
+    with app.app_context():
+        emprunt = db.session.get(EmpruntLivre2023DB, id_emprunt)
+        assert emprunt.rendu is True
+        assert emprunt.date_retour_reel is not None
+
+    assert emprunter(client, utilisateurs, ouvrages[0]).status_code == 201
+
+
+def test_seul_un_gestionnaire_cree_un_emprunt(client, utilisateurs, ouvrages):
+    donnees = {"borrower": utilisateurs.ids["lecteur"], "record": ouvrages[0], "comment": "",
+               "dateComebackExpected": str(ECHEANCE)}
+    assert client.post("/borrowings/", json=donnees).status_code == 401
+    assert client.post("/borrowings/", json=donnees, headers=utilisateurs["editeur"]).status_code == 403
+    assert client.post("/borrowings/", json=donnees, headers=utilisateurs["gestionnaire"]).status_code == 201
+
+
+# Consultation, modification et suppression : les emprunts donnent le nom et l'e-mail
+# de l'emprunteur, ils sont réservés aux gestionnaires.
+
+NON_GESTIONNAIRES = ["lecteur", "contributeur", "editeur"]
+
+
+def urls_de_lecture(id_emprunt, id_enregistrement):
+    return ["/borrowings/", f"/borrowings/{id_emprunt}/", "/borrowings/count/",
+            f"/book-references/{id_enregistrement}/borrowings/"]
+
+
+def test_consulter_les_emprunts_demande_le_droit_gestionnaire(client, utilisateurs, ouvrages):
+    id_emprunt = emprunter(client, utilisateurs, ouvrages[0]).get_json()["id"]
+    for url in urls_de_lecture(id_emprunt, ouvrages[0]):
+        anonyme = client.get(url)
+        assert anonyme.status_code == 401, url
+        assert "lecteur@test.local" not in anonyme.get_data(as_text=True)
+        for nom in NON_GESTIONNAIRES:
+            reponse = client.get(url, headers=utilisateurs[nom])
+            assert reponse.status_code == 403, (url, nom)
+            assert "lecteur@test.local" not in reponse.get_data(as_text=True)
+        assert client.get(url, headers=utilisateurs["gestionnaire"]).status_code == 200, url
+
+
+def test_le_gestionnaire_voit_l_emprunteur(client, utilisateurs, ouvrages):
+    id_emprunt = emprunter(client, utilisateurs, ouvrages[0]).get_json()["id"]
+    reponse = client.get(f"/borrowings/{id_emprunt}/", headers=utilisateurs["gestionnaire"])
+    assert "lecteur@test.local" in reponse.get_data(as_text=True)
+    liste = client.get("/borrowings/", headers=utilisateurs["gestionnaire"]).get_json()
+    assert [e["id"] for e in liste["borrowings"]] == [id_emprunt]
+
+
+def test_l_etat_courant_d_un_ouvrage_reste_public(client, utilisateurs, ouvrages):
+    emprunter(client, utilisateurs, ouvrages[0])
+    reponse = client.get(f"/book-references/{ouvrages[0]}/borrowings/current/")
+    assert reponse.status_code == 200
+    assert set(reponse.get_json()) == {"success", "message", "is_being_borrowed"}
+
+
+def test_seul_un_gestionnaire_modifie_ou_supprime_un_emprunt(app, client, utilisateurs, ouvrages):
+    id_emprunt = emprunter(client, utilisateurs, ouvrages[0]).get_json()["id"]
+    url = f"/borrowings/{id_emprunt}/"
+    modification = {"borrowing": {"date_retour_prevu": "2030-01-01", "date_retour_reel": "",
+                                  "commentaire": "modifié"}}
+    assert client.put(url, json=modification).status_code == 401
+    assert client.delete(url).status_code == 401
+    for nom in NON_GESTIONNAIRES:
+        assert client.put(url, json=modification, headers=utilisateurs[nom]).status_code == 403, nom
+        assert client.delete(url, headers=utilisateurs[nom]).status_code == 403, nom
+    with app.app_context():
+        emprunt = db.session.get(EmpruntLivre2023DB, id_emprunt)
+        assert emprunt is not None
+        assert emprunt.date_retour_prevu == ECHEANCE
+
+    assert client.put(url, json=modification, headers=utilisateurs["gestionnaire"]).status_code == 200
+    assert client.delete(url, headers=utilisateurs["gestionnaire"]).status_code == 204
+    with app.app_context():
+        assert db.session.get(EmpruntLivre2023DB, id_emprunt) is None

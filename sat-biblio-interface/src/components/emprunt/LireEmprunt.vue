@@ -49,7 +49,7 @@ export default {
   },
   methods: {
     getBorrowing: function() {
-      retrieveBorrowing(this.$route.params.id).then(
+      retrieveBorrowing(this.$route.params.id, this.$store.state.connectionInfo.token).then(
           (response) => {
             if(response.data.success) {
               console.log(response.data.borrowing);

@@ -4,6 +4,7 @@
 
 import datetime
 import json
+from typing import Optional
 
 from flask import redirect, session, request
 
@@ -18,13 +19,32 @@ from sat_biblio_server.sessions import UserSess
 from sat_biblio_server import sat_biblio, UserDB, EmpruntLivre2023DB, ReferenceBibliographiqueLivre2023DB, \
     Enregistrement2023DB
 from sat_biblio_server.database import db
+from sat_biblio_server.database.books_2023 import FUSEAU_HORAIRE, aujourd_hui
 from sat_biblio_server.data.models_2023 import EmpruntLivre
-from sat_biblio_server.routes import get_pagination, validation_connexion_et_retour_defaut
-from sat_biblio_server.utils import json_result
+from sat_biblio_server.routes import get_pagination, validation_connexion_et_retour_defaut, \
+    validation_droit_et_retour_defaut
+from sat_biblio_server.utils import json_result, UserRight
 import sat_biblio_server.data.validation as dv
 from sqlalchemy import or_
 
 __author__ = ["Clément Besnier <clem@clementbesnier.fr>", ]
+
+
+def date_du_formulaire(valeur) -> Optional[datetime.date]:
+    """
+    Date envoyée par l'interface : « 2027-01-15 », ou une date et heure ISO, car le calendrier
+    envoie l'instant choisi (« 2027-01-15T21:33:00.000Z »), ramené au jour qu'il est à Tours.
+    None si la valeur est vide ; ValueError si elle est illisible.
+    """
+    if not valeur:
+        return None
+    if len(valeur) == 10:
+        return datetime.date.fromisoformat(valeur)
+    moment = datetime.datetime.fromisoformat(valeur.replace("Z", "+00:00"))
+    if moment.tzinfo:
+        moment = moment.astimezone(FUSEAU_HORAIRE)
+    return moment.date()
+
 
 class BorrowingsHelper:
 
@@ -77,10 +97,10 @@ class BorrowingsHelper:
             pass
         elif on_time == "true":
             the_query = the_query.filter(
-                or_(EmpruntLivre2023DB.date_retour_prevu > datetime.date.today(),
+                or_(EmpruntLivre2023DB.date_retour_prevu > aujourd_hui(),
                     EmpruntLivre2023DB.rendu == True))
         elif late == "true":
-            the_query = the_query.filter(EmpruntLivre2023DB.date_retour_prevu <= datetime.date.today())
+            the_query = the_query.filter(EmpruntLivre2023DB.date_retour_prevu <= aujourd_hui())
 
         rendu = request.args.get("rendu")
         if rendu:
@@ -97,8 +117,11 @@ class BorrowingsHelper:
 
 
 # region borrowing
+# Les emprunts nomment l'emprunteur et donnent son e-mail : réservés aux
+# gestionnaires, en lecture comme en écriture.
 @sat_biblio.route("/borrowings/", methods=["POST", "GET"])
-@validation_connexion_et_retour_defaut("email", ["DELETE", "PUT"])
+@validation_connexion_et_retour_defaut("email", ["GET", "POST"])
+@validation_droit_et_retour_defaut(UserRight.gestionnaire, ["GET", "POST"])
 def borrowings():
     if request.method == "GET":
         n_page, size, sort_by, sort_desc = get_pagination(request)
@@ -148,10 +171,10 @@ def borrowings():
             pass
         elif on_time == "true":
             query = query.filter(
-                or_(EmpruntLivre2023DB.date_retour_prevu > datetime.date.today(),
+                or_(EmpruntLivre2023DB.date_retour_prevu > aujourd_hui(),
                     EmpruntLivre2023DB.rendu == True))
         elif late == "true":
-            query = query.filter(EmpruntLivre2023DB.date_retour_prevu <= datetime.date.today())
+            query = query.filter(EmpruntLivre2023DB.date_retour_prevu <= aujourd_hui())
 
         rendu = request.args.get("rendu")
         if rendu:
@@ -177,23 +200,23 @@ def borrowings():
         data = request.get_json()
         # logging.log(logging.DEBUG, data)
         if dv.check_emprunt(data):
-            current_user_db = UserDB.query.filter_by(email=session["email"]).first()
             borrower_db = UserDB.query.filter_by(id=data["borrower"]).first()
             if borrower_db:
-                date_retour_prevu = datetime.date.fromisoformat(data["dateComebackExpected"])
+                try:
+                    date_retour_prevu = date_du_formulaire(data["dateComebackExpected"])
+                except ValueError:
+                    date_retour_prevu = None
+                if date_retour_prevu is None:
+                    return json_result(False, "La date de retour prévue est illisible."), 400
                 record_db = Enregistrement2023DB.query.filter_by(id=data["record"]).first()
                 if record_db:
-                    existing_record_borrowing = EmpruntLivre2023DB.query.filter_by(
-                        id_enregistrement=record_db.id).first()
-                    if existing_record_borrowing:
+                    # Seul un emprunt en cours empêche d'emprunter l'ouvrage, comme dans l'interface.
+                    if EmpruntLivre.is_book_being_borrowed(record_db.id):
                         return json_result(False, "L'ouvrage demandé est déjà emprunté.")
-                    reference_db = (ReferenceBibliographiqueLivre2023DB
-                                    .query
-                                    .filter_by(id=record_db.id)
-                                    .first())
+                    reference_db = record_db.reference
                     borrowing_db = EmpruntLivre2023DB(id_emprunteur=data["borrower"],
                                                       id_enregistrement=data["record"],
-                                                      id_gestionnaire=current_user_db.id,
+                                                      id_gestionnaire=get_current_user_id(),
                                                       commentaire=data["comment"],
                                                       date_retour_prevu=date_retour_prevu,  # TODO string to date
                                                       emprunte=True,
@@ -219,7 +242,8 @@ def borrowings():
 
 
 @sat_biblio.route("/borrowings/<int:id_>/", methods=["GET", "DELETE", "PUT"])
-@validation_connexion_et_retour_defaut("email", ["DELETE", "PUT"])
+@validation_connexion_et_retour_defaut("email", ["GET", "DELETE", "PUT"])
+@validation_droit_et_retour_defaut(UserRight.gestionnaire, ["GET", "DELETE", "PUT"])
 def borrowing(id_: int):
     """
 
@@ -236,11 +260,13 @@ def borrowing(id_: int):
     elif request.method == "DELETE":
         borrowing_db = EmpruntLivre2023DB.query.filter_by(id=id_).first()
         if borrowing_db:
+            # La fiche est lue pour le journal avant la suppression : après le
+            # commit, ses relations (emprunteur, gestionnaire) ne se chargent plus.
+            valeurs = json.dumps(EmpruntLivre.from_db_to_data(borrowing_db))
             db.session.delete(borrowing_db)
             db.session.commit()
-            LogEventManager(db).add_delete_event(borrowing_db.id, get_current_user_id(),
-                                                 EmpruntLivre2023DB.__tablename__,
-                                                 values=json.dumps(EmpruntLivre.from_db_to_data(borrowing_db)))
+            LogEventManager(db).add_delete_event(id_, get_current_user_id(),
+                                                 EmpruntLivre2023DB.__tablename__, values=valeurs)
             return json_result(True), 204
         else:
             return json_result(True), 404
@@ -279,9 +305,8 @@ def borrowing(id_: int):
 
                 if "date_retour_prevu" in borrowing_data:
                     try:
-                        borrowing_db.date_retour_prevu = datetime.date.fromisoformat(
-                            borrowing_data["date_retour_prevu"])
-                        if borrowing_db.date_emprunt > borrowing_db.date_retour_prevu:
+                        borrowing_db.date_retour_prevu = date_du_formulaire(borrowing_data["date_retour_prevu"])
+                        if borrowing_db.date_retour_prevu and borrowing_db.date_emprunt > borrowing_db.date_retour_prevu:
                             return json_result(False, "La date d'emprunt est après la date de retour prévue."), 404
                     except ValueError:
                         borrowing_db.date_retour_prevu = None
@@ -290,11 +315,11 @@ def borrowing(id_: int):
                 #     borrowing_db.rendu = borrowing_data["rendu"]
 
                 if "date_retour_reel" in borrowing_data:
-                    today = datetime.date.today()
+                    today = aujourd_hui()
                     try:
-                        borrowing_db.date_retour_reel = datetime.date.fromisoformat(borrowing_data["date_retour_reel"])
+                        borrowing_db.date_retour_reel = date_du_formulaire(borrowing_data["date_retour_reel"])
                         if borrowing_db.date_retour_reel:
-                            if borrowing_db.date_emprunt > borrowing_db.date_retour_prevu:
+                            if borrowing_db.date_retour_prevu and borrowing_db.date_emprunt > borrowing_db.date_retour_prevu:
                                 return json_result(False, "La date d'emprunt est après la date de retour prévue."), 404
                             if borrowing_db.date_retour_reel <= today:
                                 borrowing_db.rendu = True
@@ -320,6 +345,8 @@ def borrowing(id_: int):
 
 
 @sat_biblio.route("/borrowings/count/", methods=["GET"])
+@validation_connexion_et_retour_defaut("email", ["GET"])
+@validation_droit_et_retour_defaut(UserRight.gestionnaire, ["GET"])
 def borrowings_count():
     """
 

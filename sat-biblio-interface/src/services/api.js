@@ -320,12 +320,13 @@ export function createBorrowing(borrowing, token) {
   return api.post("/borrowings/", borrowing, { headers: { Authorization: `Bearer ${token}` } });
 }
 
-export function retrieveBorrowings(params) {
-  return api.get(`/borrowings/${params}`);
+// Les emprunts nomment l'emprunteur : l'API les réserve aux gestionnaires.
+export function retrieveBorrowings(params, token) {
+  return api.get(`/borrowings/${params}`, { headers: { Authorization: `Bearer ${token}` } });
 }
 
-export function retrieveBorrowing(borrowingId) {
-  return api.get(`/borrowings/${borrowingId}/`);
+export function retrieveBorrowing(borrowingId, token) {
+  return api.get(`/borrowings/${borrowingId}/`, { headers: { Authorization: `Bearer ${token}` } });
 }
 
 export function updateBorrowing(borrowingId, borrowing, token) {
@@ -336,16 +337,16 @@ export function deleteBorrowing(borrowingId, token) {
   return api.delete(`/borrowings/${borrowingId}/`, { headers: { Authorization: `Bearer ${token}` } });
 }
 
-export function getBorrowingsCount(params) {
-  return api.get(`/borrowings/count/${params}`);
+export function getBorrowingsCount(params, token) {
+  return api.get(`/borrowings/count/${params}`, { headers: { Authorization: `Bearer ${token}` } });
 }
 
 export function getCurrentBorrowingStateOfRecord(recordId) {
   return api.get(`/book-references/${recordId}/borrowings/current/`);
 }
 
-export function getBorrowingStateOfRecord(recordId) {
-  return api.get(`/book-references/${recordId}/borrowings/`);
+export function getBorrowingStateOfRecord(recordId, token) {
+  return api.get(`/book-references/${recordId}/borrowings/`, { headers: { Authorization: `Bearer ${token}` } });
 }
 // endregion
 
